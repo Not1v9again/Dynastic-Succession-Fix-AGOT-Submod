@@ -1,0 +1,101 @@
+﻿# Registered before DSF changes the heir's house in on_death. CK3 calls
+# on_death while the dying ruler still holds their titles.
+dsf_track_cross_house_headship = {
+	trigger = {
+		has_game_rule = agot_dynastic_stability_enabled
+		government_has_flag = government_is_feudal
+		dsf_in_succession_area_trigger = yes
+		exists = house
+		exists = primary_title
+		OR = {
+			primary_title.current_heir ?= { exists = house house != root.house }
+			any_held_title = {
+				OR = {
+					has_title_law = dsf_divided_dynastic_succession_law
+					var:dsf_emergency_predecessor ?= root
+				}
+			}
+		}
+	}
+	effect = {
+		if = {
+			limit = { primary_title = { dsf_eligible_headship_seat_trigger = yes } }
+			primary_title = { save_temporary_scope_as = dsf_headship_seat }
+		}
+		else_if = {
+			limit = { any_held_title = { this != root.primary_title dsf_eligible_headship_seat_trigger = yes } }
+			every_held_title = {
+				limit = { this != root.primary_title dsf_eligible_headship_seat_trigger = yes }
+				add_to_temporary_list = dsf_secondary_headship_seats
+			}
+			ordered_in_list = {
+				list = dsf_secondary_headship_seats
+				order_by = tier
+				position = 0
+				check_range_bounds = no
+				save_temporary_scope_as = dsf_highest_secondary_seat
+			}
+			# Do not choose one of two equal seats according to iteration order.
+			if = {
+				limit = {
+					exists = scope:dsf_highest_secondary_seat
+					NOT = {
+						any_in_list = {
+							list = dsf_secondary_headship_seats
+							this != scope:dsf_highest_secondary_seat
+							tier = scope:dsf_highest_secondary_seat.tier
+						}
+					}
+				}
+				scope:dsf_highest_secondary_seat = { save_temporary_scope_as = dsf_headship_seat }
+			}
+		}
+		scope:dsf_headship_seat.current_heir ?= { save_temporary_scope_as = dsf_headship_expected_heir }
+		if = {
+			limit = { exists = scope:dsf_headship_expected_heir }
+			scope:dsf_headship_seat = {
+				set_variable = { name = dsf_headship_previous_holder value = root days = 3 }
+				set_variable = { name = dsf_headship_expected_heir value = scope:dsf_headship_expected_heir days = 3 }
+				if = {
+					limit = { this != root.primary_title }
+					set_variable = { name = dsf_headship_secondary_seat value = yes days = 3 }
+				}
+			}
+			dsf_snapshot_ancestral_estate_effect = yes
+		}
+	}
+}
+
+on_title_gain_inheritance = {
+	on_actions = { dsf_confirm_cross_house_headship }
+}
+
+dsf_confirm_cross_house_headship = {
+	trigger = {
+		scope:title.var:dsf_headship_expected_heir ?= root
+		exists = scope:previous_holder
+		scope:title.var:dsf_headship_previous_holder ?= scope:previous_holder
+	}
+	effect = {
+		scope:title = {
+			save_scope_as = dsf_headship_inherited_title
+			if = {
+				limit = { has_variable = dsf_headship_secondary_seat }
+				save_scope_as = dsf_headship_secondary_seat
+				remove_variable = dsf_headship_secondary_seat
+			}
+			remove_variable = dsf_headship_expected_heir
+			remove_variable = dsf_headship_previous_holder
+		}
+		scope:previous_holder.house = { save_scope_as = dsf_headship_house }
+		scope:previous_holder = { save_scope_as = dsf_headship_predecessor }
+		if = {
+			limit = { dsf_dhh_enabled_trigger = yes }
+			scope:dsf_headship_house = {
+				set_variable = { name = dsf_dhh_settling_seat value = yes days = 2 }
+				dsf_dhh_queue_house_effect = yes
+			}
+		}
+		trigger_event = { id = dsf_headship.0001 days = 1 }
+	}
+}

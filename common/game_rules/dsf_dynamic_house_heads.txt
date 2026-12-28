@@ -1,0 +1,6 @@
+﻿dsf_dynamic_house_heads = {
+	categories = { agot }
+	default = dsf_dynamic_house_heads_on
+	dsf_dynamic_house_heads_on = {}
+	dsf_dynamic_house_heads_off = {}
+}

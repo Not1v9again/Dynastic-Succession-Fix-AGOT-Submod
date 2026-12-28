@@ -1,0 +1,186 @@
+﻿on_game_start = {
+	on_actions = {
+		dsf_foreign_ancestor_game_start
+	}
+}
+
+dsf_foreign_ancestor_game_start = {
+	effect = {
+		every_ruler = {
+			trigger_event = {
+				id = dsf_foreign_ancestor_succession.0001
+				days = 2
+			}
+		}
+	}
+}
+
+on_title_gain = {
+	on_actions = {
+		dsf_foreign_ancestor_update_self_and_ancestors
+	}
+}
+
+on_marriage = {
+	on_actions = {
+		dsf_foreign_ancestor_update_married_rulers
+	}
+}
+
+on_birth_child = {
+	on_actions = {
+		dsf_foreign_ancestor_update_after_birth
+	}
+}
+
+on_death = {
+	on_actions = {
+		dsf_foreign_ancestor_update_after_death
+	}
+}
+
+quarterly_playable_pulse = {
+	on_actions = {
+		dsf_foreign_ancestor_quarterly_update
+	}
+}
+
+dsf_foreign_ancestor_update_self_and_ancestors = {
+	effect = {
+		if = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+			}
+			trigger_event = {
+				id = dsf_foreign_ancestor_succession.0001
+				days = 1
+			}
+		}
+
+		every_ancestor = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+			}
+			trigger_event = {
+				id = dsf_foreign_ancestor_succession.0001
+				days = 1
+			}
+		}
+	}
+}
+
+dsf_foreign_ancestor_update_married_rulers = {
+	effect = {
+		if = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+			}
+			trigger_event = {
+				id = dsf_foreign_ancestor_succession.0001
+				days = 1
+			}
+		}
+
+		scope:spouse = {
+			if = {
+				limit = {
+					is_alive = yes
+					is_ruler = yes
+				}
+				trigger_event = {
+					id = dsf_foreign_ancestor_succession.0001
+					days = 1
+				}
+			}
+		}
+	}
+}
+
+dsf_foreign_ancestor_update_after_birth = {
+	effect = {
+		every_ancestor = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+			}
+			trigger_event = {
+				id = dsf_foreign_ancestor_succession.0001
+				days = 1
+			}
+		}
+	}
+}
+
+dsf_foreign_ancestor_update_after_death = {
+	effect = {
+		# A ruler's dead child may reveal an ancestor as the ordinary first heir.
+		every_parent = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+			}
+			trigger_event = {
+				id = dsf_foreign_ancestor_succession.0001
+				days = 1
+			}
+		}
+
+		# The dead character may have been a ruler's foreign-house ancestor.
+		# Follow the same five-generation limit as CK3's verified any_ancestor
+		# trigger, including dead intermediate children in the family chain.
+		every_child = {
+			even_if_dead = yes
+			dsf_schedule_foreign_ancestor_succession_update_effect = yes
+			every_child = {
+				even_if_dead = yes
+				dsf_schedule_foreign_ancestor_succession_update_effect = yes
+				every_child = {
+					even_if_dead = yes
+					dsf_schedule_foreign_ancestor_succession_update_effect = yes
+					every_child = {
+						even_if_dead = yes
+						dsf_schedule_foreign_ancestor_succession_update_effect = yes
+						every_child = {
+							even_if_dead = yes
+							dsf_schedule_foreign_ancestor_succession_update_effect = yes
+						}
+					}
+				}
+			}
+		}
+
+		# The dead character may have been the current House Seniority heir.
+		house ?= {
+			every_house_member = {
+				limit = {
+					is_alive = yes
+					is_ruler = yes
+					any_held_title = {
+						dsf_uses_ancestral_return_trigger = yes
+					}
+				}
+				trigger_event = {
+					id = dsf_foreign_ancestor_succession.0001
+					days = 1
+				}
+			}
+		}
+	}
+}
+
+dsf_foreign_ancestor_quarterly_update = {
+	trigger = {
+		is_alive = yes
+		is_ruler = yes
+	}
+
+	effect = {
+		trigger_event = {
+			id = dsf_foreign_ancestor_succession.0001
+			days = 1
+		}
+	}
+}

@@ -1,0 +1,46 @@
+﻿# Character scope. AGOT preserves the pre-war top liege on separated
+# participants and their lieges. A foreign invader has no such Crown link.
+dsf_is_in_iron_throne_realm_trigger = {
+	exists = title:h_the_iron_throne.holder
+	OR = {
+		has_title = title:h_the_iron_throne
+		agot_scope_is_part_of_realm_of_trigger = { TARGET = title:h_the_iron_throne.holder }
+	}
+}
+
+# Same territorial boundary for both succession laws and house leadership.
+# No dependence on whether Dynamic House Heads is switched on.
+dsf_in_succession_area_trigger = {
+	OR = {
+		agot_flavour_capital_is_in_westerosi_trigger = yes
+		dsf_is_in_iron_throne_realm_trigger = yes
+	}
+}
+
+# Also reach former feudal rulers to remove stale laws and watches.
+dsf_needs_law_review_trigger = {
+	is_alive = yes
+	OR = {
+		AND = {
+			is_ruler = yes
+			government_has_flag = government_is_feudal
+			primary_title ?= { tier > tier_barony }
+			dsf_in_succession_area_trigger = yes
+		}
+		has_variable_list = dsf_watched_succession_characters
+		has_character_flag = dsf_retry_empty_election
+		any_held_title = {
+			OR = {
+				has_title_law = dsf_divided_dynastic_succession_law
+				dsf_uses_ancestral_return_trigger = yes
+				has_variable = dsf_preserved_house
+			}
+		}
+	}
+}
+
+
+# Landed title scope, including a title held by a former feudal ruler.
+dsf_uses_ancestral_return_trigger = {
+	has_title_law = dsf_foreign_ancestor_house_seniority_law
+}

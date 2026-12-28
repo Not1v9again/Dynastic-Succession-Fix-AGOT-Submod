@@ -1,0 +1,51 @@
+﻿# Actor scope; called only from designate_heir_interaction.
+# This first test is limited to ordinary feudal primogeniture.
+# Child designation and elective/appointment/custom succession keep AGOT's effect.
+dsf_extended_heir_designation_applies_trigger = {
+	is_alive = yes
+	exists = scope:recipient
+	scope:recipient = {
+		NOT = { is_child_of = scope:actor }
+	}
+	government_has_flag = government_is_feudal
+	has_realm_law = single_heir_succession_law
+	NOT = { has_realm_law_flag = appointment_type_succession }
+	exists = primary_title
+	primary_title = {
+		NOR = {
+			has_title_law_flag = elective_succession_law
+			has_title_law_flag = appointment_type_succession
+			has_title_law = dsf_foreign_ancestor_house_seniority_law
+			has_title_law = law_of_the_land_succession_law
+		}
+	}
+}
+
+# Recipient scope. Check the chosen person, without rejecting them solely
+# because an ancestor joined an order. The interaction still enforces AGOT's
+# authority, cost and eligible-child rules before accepting. Same-house
+# candidates can also use this path beyond the native family-distance limit.
+dsf_extended_heir_candidate_trigger = {
+	is_alive = yes
+	is_human = yes
+	is_eunuch_trigger = no
+	dsf_valid_ordinary_succession_candidate_trigger = yes
+	has_no_non_bastard_inheritance_blockers = yes
+	NOR = {
+		has_trait = bastard
+		has_trait = ruin
+		has_trait = agot_dummy_trait
+	}
+	exists = house
+	house = scope:actor.house
+	character_gender_can_inherit_from_trigger = { CHARACTER = scope:actor }
+	# Retain hard gender restrictions at realm level as well as on the title.
+	trigger_if = {
+		limit = { scope:actor = { has_realm_law = male_only_law } }
+		is_male = yes
+	}
+	trigger_if = {
+		limit = { scope:actor = { has_realm_law = female_only_law } }
+		is_female = yes
+	}
+}

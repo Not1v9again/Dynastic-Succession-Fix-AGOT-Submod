@@ -1,0 +1,72 @@
+﻿# Only an explicit opt-out disables the rule on an existing save.
+dsf_dhh_enabled_trigger = {
+	NOT = { has_game_rule = dsf_dynamic_house_heads_off }
+}
+
+# House scope. CK3 moves a linked Noble Family title with set_house_head.
+# Protect the incumbent even mid-succession. Also cover a title already
+# inherited by a member before CK3 updates the head pointer.
+dsf_dhh_family_title_locked_trigger = {
+	OR = {
+		house_head ?= { any_held_title = { is_noble_family_title = yes } }
+		any_house_member = {
+			is_alive = yes
+			any_held_title = { is_noble_family_title = yes }
+		}
+	}
+}
+
+# Check living claimants too. The nominal head need not be a participant.
+dsf_dhh_disputed_trigger = {
+	any_house_member = {
+		is_alive = yes
+		dsf_contesting_house_headship_trigger = yes
+	}
+}
+
+# AGOT 0.5.2.1. The actual Crown, its vassals, and its temporary Mega War
+# splits. No check on generic hegemony rank or the culture of the ruler.
+dsf_dhh_in_iron_throne_realm_trigger = { dsf_is_in_iron_throne_realm_trigger = yes }
+
+# Character. AGOT gives the feudal flag to Feudal and Lord Paramount
+# governments. Its fixed Seven Kingdoms region includes Dorne, not the Wall.
+# Check the ruler's own seat. A foreign holding by itself does not qualify.
+dsf_dhh_landed_member_trigger = {
+	is_alive = yes
+	is_landed = yes
+	government_has_flag = government_is_feudal
+	dsf_in_succession_area_trigger = yes
+}
+
+# With an eligible relative, a landless, foreign or non-feudal head yields
+# automatically. With no such relative, the entire house is left to AGOT.
+dsf_dhh_valid_head_trigger = {
+	exists = house_head
+	house_head = { dsf_dhh_landed_member_trigger = yes }
+	house_head.house ?= this
+}
+
+# Character scope. Used to avoid scheduling houses with no possible change.
+# The final selection is always recalculated after the succession settles.
+dsf_dhh_can_displace_head_trigger = {
+	dsf_dhh_landed_member_trigger = yes
+	exists = house
+	trigger_if = {
+		limit = { house = { dsf_dhh_valid_head_trigger = yes } }
+		this != house.house_head
+		OR = {
+			AND = {
+				dsf_dhh_landed_rank = tier_hegemony
+				house.house_head.dsf_dhh_landed_rank < tier_hegemony
+			}
+			AND = {
+				max_military_strength > house.house_head.max_military_strength
+				max_military_strength >= house.house_head.dsf_dhh_required_strength
+				OR = {
+					house.house_head.dsf_dhh_landed_rank < tier_hegemony
+					dsf_dhh_landed_rank = tier_hegemony
+				}
+			}
+		}
+	}
+}

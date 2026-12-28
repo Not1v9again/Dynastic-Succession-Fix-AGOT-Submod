@@ -1,0 +1,729 @@
+﻿############################################
+# GAME-START INITIALIZATION
+############################################
+
+on_game_start = {
+	on_actions = {
+		dsf_game_start_divided_succession
+	}
+}
+
+dsf_game_start_divided_succession = {
+	effect = {
+		every_ruler = {
+			limit = {
+				government_has_flag = government_is_feudal
+			}
+
+			trigger_event = {
+				id = dsf_divided_succession.0001
+				days = 1
+			}
+
+			# Clean claims already present in an
+			# existing save after initialization.
+			trigger_event = {
+				id = dsf_divided_succession.0002
+				days = 2
+			}
+		}
+	}
+}
+
+############################################
+# POST-INHERITANCE SUCCESSION RESET
+#
+# The custom law completed its job when the
+# replacement heir inherited. Remove it from
+# the new ruler, allow default succession to
+# recalculate, then check again one day later.
+############################################
+
+on_title_gain_inheritance = {
+	on_actions = {
+		dsf_adopt_preserved_house_on_dsf_inheritance
+		dsf_post_inheritance_succession_update
+	}
+}
+
+dsf_adopt_preserved_house_on_dsf_inheritance = {
+	trigger = {
+		has_game_rule = agot_dynastic_stability_enabled
+		is_alive = yes
+		government_has_flag = government_is_feudal
+		dsf_in_succession_area_trigger = yes
+		exists = house
+		dsf_valid_ordinary_succession_candidate_trigger = yes
+		exists = scope:title
+
+		scope:title = {
+			OR = {
+				has_title_law = dsf_divided_dynastic_succession_law
+				AND = {
+					exists = scope:previous_holder
+					var:dsf_emergency_predecessor ?= scope:previous_holder
+					var:dsf_emergency_successor ?= root
+				}
+			}
+			exists = var:dsf_preserved_house
+
+			dsf_is_family_seat_title_trigger = yes
+		}
+
+		OR = {
+			house = scope:title.var:dsf_preserved_house
+
+			any_ancestor = {
+				house = scope:title.var:dsf_preserved_house
+			}
+
+			AND = {
+				exists = scope:previous_holder
+				OR = {
+					any_ancestor = {
+						this = scope:previous_holder
+					}
+
+					is_sibling_of = scope:previous_holder
+					is_nibling_of = scope:previous_holder
+				}
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				NOT = {
+					house = scope:title.var:dsf_preserved_house
+				}
+
+				dsf_can_adopt_seat_house_trigger = { SEAT = scope:title }
+			}
+
+			dsf_adopt_house_and_line_effect = {
+				OLD_HOUSE = house
+				NEW_HOUSE = scope:title.var:dsf_preserved_house
+				SEAT = scope:title
+			}
+		}
+
+		every_sibling = {
+			limit = {
+				dsf_is_family_claimant_trigger = { FAMILY = scope:title.var:dsf_preserved_house }
+				NOT = { has_claim_on = scope:title }
+			}
+			add_unpressed_claim = scope:title
+		}
+	}
+}
+
+dsf_post_inheritance_succession_update = {
+	trigger = {
+		is_alive = yes
+		is_ruler = yes
+		government_has_flag = government_is_feudal
+
+		exists = scope:title
+		has_primary_title = scope:title
+	}
+
+	effect = {
+		dsf_clear_divided_succession_effect = yes
+
+		trigger_event = {
+			id = dsf_divided_succession.0001
+			days = 1
+		}
+
+		# AGOT may change the new holder's house one day after inheritance.
+		# The delayed succession check also runs with Dynamic House Heads off.
+		if = {
+			limit = {
+				has_game_rule = agot_dynastic_stability_enabled
+				exists = house
+				exists = scope:previous_holder.house
+				NOT = { house = scope:previous_holder.house }
+				scope:title = {
+					tier > tier_barony
+					is_noble_family_title = no
+					is_landless_type_title = no
+				}
+			}
+			house = { save_scope_as = dsf_dhh_house_at_inheritance }
+			scope:title = { save_scope_as = dsf_dhh_inherited_seat }
+			trigger_event = { id = dsf_headship.0002 days = 2 }
+		}
+	}
+}
+
+############################################
+# DRAGONSTONE CLAIM CLEANUP ON TITLE GAIN
+############################################
+
+on_title_gain = {
+	on_actions = {
+		dsf_schedule_heir_appanage_claim_cleanup
+		dsf_update_self_and_ancestor_rulers
+		dsf_schedule_dragonstone_shared_heir_refresh
+		dsf_review_title_holder_partners
+	}
+}
+
+on_marriage = {
+	on_actions = {
+		dsf_update_self_and_ancestor_rulers
+		dsf_review_marriage_partner
+	}
+}
+
+# ROOT is the major partner. Re-evaluate the minor partner's side too.
+dsf_review_marriage_partner = {
+	effect = {
+		scope:spouse ?= {
+			dsf_notify_succession_watchers_effect = yes
+			dsf_review_ruler_and_relatives_effect = yes
+		}
+	}
+}
+
+dsf_update_self_and_ancestor_rulers = {
+	effect = {
+		dsf_notify_succession_watchers_effect = yes
+		dsf_review_ruler_and_relatives_effect = yes
+	}
+}
+
+############################################
+# DOWNSTREAM HEIR REFRESH ON TITLE GAIN
+#
+# Receiving Dragonstone can make its new
+# holder's primary heir the superior heir of
+# another ruler. Wait for CK3 to commit the
+# appanage's native succession before comparing.
+############################################
+
+dsf_schedule_dragonstone_shared_heir_refresh = {
+	trigger = {
+		is_alive = yes
+		is_ruler = yes
+		exists = scope:title
+		scope:title = {
+			OR = {
+				this = title:k_dragonstone
+				this = title:d_dragonstone
+				this = title:c_dragonstone
+			}
+		}
+	}
+
+	effect = {
+		trigger_event = {
+			id = dsf_divided_succession.0005
+			days = 1
+		}
+	}
+}
+
+dsf_schedule_heir_appanage_claim_cleanup = {
+	trigger = {
+		is_alive = yes
+		exists = scope:title
+		scope:title = {
+			tier > tier_barony
+		}
+	}
+
+	effect = {
+		save_scope_as = dsf_new_appanage_holder
+
+		every_liege_or_above = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+				exists = primary_heir
+				primary_heir = {
+					this = scope:dsf_new_appanage_holder
+				}
+			}
+
+			trigger_event = {
+				id = dsf_divided_succession.0002
+				days = 1
+			}
+		}
+	}
+}
+
+############################################
+# DEATH-TIMING MAINTENANCE
+############################################
+
+on_death = {
+	on_actions = {
+		dsf_resolve_pending_ai_vote
+		dsf_track_cross_house_headship
+		dsf_non_targaryen_dragonstone_reversion
+		dsf_create_social_line_claims
+		dsf_update_family_rulers_after_death
+		dsf_player_ruler_death
+	}
+}
+
+############################################
+# Check before DSF snapshots the seat heir or changes anyone's house.
+############################################
+
+dsf_resolve_pending_ai_vote = {
+	trigger = {
+		is_ai = yes
+		is_ruler = yes
+		government_has_flag = government_is_feudal
+		exists = house
+		OR = {
+			any_held_title = { has_title_law = dsf_divided_dynastic_succession_law }
+			dsf_recent_shared_heir_trigger = yes
+		}
+		dsf_in_succession_area_trigger = yes
+	}
+	effect = { dsf_resolve_pending_ai_vote_effect = yes }
+}
+
+############################################
+# SOCIAL-LINE BRANCH INHERITANCE
+#
+# Children inherit a parent's acknowledged
+# social branch even when CK3's hidden
+# biological parentage points elsewhere.
+############################################
+
+on_birth_child = {
+	on_actions = {
+		dsf_record_birth_house_parent
+		dsf_inherit_social_branch_marker
+	}
+}
+
+# Remember who transmitted the newborn's house while the parents' marriage
+# is available, so later widowhood, remarriage or divorce cannot reverse it.
+dsf_record_birth_house_parent = {
+	trigger = {
+		has_game_rule = agot_dynastic_stability_enabled
+		exists = house
+		exists = father
+		exists = mother
+	}
+	effect = {
+		save_temporary_scope_as = dsf_line_child
+		if = {
+			limit = {
+				house ?= mother.house
+				dsf_parents_marriage_type_trigger = { TYPE = matrilinear_marriage }
+			}
+			set_variable = { name = dsf_birth_house_parent value = mother }
+		}
+		else_if = {
+			limit = {
+				house ?= father.house
+				dsf_parents_marriage_type_trigger = { TYPE = patrilinear_marriage }
+			}
+			set_variable = { name = dsf_birth_house_parent value = father }
+		}
+	}
+}
+
+dsf_inherit_social_branch_marker = {
+	effect = {
+		every_parent = {
+			if = {
+				limit = {
+					has_character_flag = dsf_has_social_branch_marker
+				}
+
+				every_in_list = {
+					variable = dsf_social_branch_founders
+					save_temporary_scope_as = dsf_inherited_social_founder
+
+					root = {
+						if = {
+							limit = {
+								NOT = {
+									is_target_in_variable_list = {
+										name = dsf_social_branch_founders
+										target = scope:dsf_inherited_social_founder
+									}
+								}
+							}
+
+							add_to_variable_list = {
+								name = dsf_social_branch_founders
+								target = scope:dsf_inherited_social_founder
+							}
+						}
+					}
+				}
+
+				root = {
+					add_character_flag = dsf_has_social_branch_marker
+				}
+			}
+		}
+
+		every_ancestor = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+				government_has_flag = government_is_feudal
+			}
+
+			trigger_event = {
+				id = dsf_divided_succession.0001
+				days = 1
+			}
+
+			every_spouse = {
+				limit = {
+					is_alive = yes
+					is_ruler = yes
+					government_has_flag = government_is_feudal
+				}
+
+				trigger_event = {
+					id = dsf_divided_succession.0001
+					days = 1
+				}
+			}
+		}
+	}
+}
+
+############################################
+# NON-TARGARYEN PRINCE OF DRAGONSTONE
+#
+# AGOT's native reversion event requires the
+# dying holder to be Targaryen. Run the same
+# sequence for a different-dynasty holder who
+# is the Iron Throne ruler's primary heir.
+############################################
+
+dsf_non_targaryen_dragonstone_reversion = {
+	events = {
+		dsf_divided_succession.0003
+	}
+}
+
+############################################
+# ACKNOWLEDGED DYNASTIC DESCENDANT CLAIMS
+############################################
+
+dsf_create_social_line_claims = {
+	trigger = {
+		exists = house
+
+		any_parent = {
+			is_alive = yes
+			is_ruler = yes
+			exists = house
+			house = root.house
+			government_has_flag = government_is_feudal
+			dsf_in_succession_area_trigger = yes
+		}
+
+		any_spouse = {
+			any_child = {
+				even_if_dead = yes
+				house ?= root.house
+				is_child_of = root
+			}
+		}
+	}
+
+	effect = {
+		dsf_collect_legal_branch_effect = yes
+		every_parent = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+				house ?= root.house
+				government_has_flag = government_is_feudal
+				dsf_in_succession_area_trigger = yes
+			}
+			save_scope_as = dsf_landed_parent
+			every_held_title = {
+				limit = { dsf_is_family_seat_title_trigger = yes }
+				save_scope_as = dsf_claim_title
+				dsf_preserve_social_branch_rank_effect = yes
+				every_in_list = {
+					list = dsf_live_relatives
+					dsf_grant_branch_claim_effect = yes
+				}
+			}
+			trigger_event = { id = dsf_divided_succession.0001 days = 1 }
+		}
+	}
+}
+
+############################################
+# UPDATE FAMILY RULERS AFTER A DEATH
+############################################
+
+dsf_update_family_rulers_after_death = {
+	effect = {
+		dsf_notify_succession_watchers_effect = yes
+		dsf_unregister_watcher_effect = yes
+
+		# every_ancestor already includes living landed parents and
+		# their spouses. Keep the spouse route for unlanded parents.
+		every_ancestor = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+				government_has_flag = government_is_feudal
+			}
+			trigger_event = { id = dsf_divided_succession.0001 days = 1 }
+			every_spouse = {
+				limit = {
+					is_alive = yes
+					is_ruler = yes
+					government_has_flag = government_is_feudal
+				}
+				trigger_event = { id = dsf_divided_succession.0001 days = 1 }
+			}
+		}
+		every_parent = {
+			limit = {
+				NAND = { is_alive = yes is_ruler = yes government_has_flag = government_is_feudal }
+			}
+			every_spouse = {
+				limit = {
+					is_alive = yes
+					is_ruler = yes
+					government_has_flag = government_is_feudal
+				}
+				trigger_event = { id = dsf_divided_succession.0001 days = 1 }
+			}
+		}
+		every_sibling = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+				government_has_flag = government_is_feudal
+			}
+
+			trigger_event = {
+				id = dsf_divided_succession.0001
+				days = 1
+			}
+		}
+	}
+}
+
+############################################
+# DYNASTIC HOUSE ADOPTION
+############################################
+
+dsf_player_ruler_death = {
+	trigger = {
+		has_game_rule = agot_dynastic_stability_enabled
+		is_ruler = yes
+		government_has_flag = government_is_feudal
+
+		dsf_in_succession_area_trigger = yes
+		exists = primary_title
+		exists = house
+		exists = primary_heir
+
+		primary_title = {
+			dsf_is_family_seat_title_trigger = yes
+			save_temporary_scope_as = dsf_dying_primary_title
+		}
+
+		primary_heir = {
+			exists = dynasty
+			dsf_valid_ordinary_succession_candidate_trigger = yes
+
+			dsf_can_adopt_seat_house_trigger = { SEAT = scope:dsf_dying_primary_title }
+
+			NOT = {
+				dynasty = root.dynasty
+			}
+
+			OR = {
+				any_ancestor = {
+					this = root
+				}
+
+				is_sibling_of = root
+				is_nibling_of = root
+			}
+		}
+	}
+
+	effect = {
+		save_scope_as = dsf_dying_ruler
+		# Reacquire the seat inside the effect. The trigger uses a temporary scope.
+		primary_title = { save_temporary_scope_as = dsf_dying_primary_title }
+
+		primary_heir = {
+			save_scope_as = dsf_adopting_heir
+
+			################################
+			# Adopt the dying ruler's house
+			################################
+
+			dsf_adopt_house_and_line_effect = {
+				OLD_HOUSE = house
+				NEW_HOUSE = scope:dsf_dying_ruler.house
+				SEAT = scope:dsf_dying_primary_title
+			}
+
+			################################
+			# Give the adopting heir's
+			# siblings claims so they remain
+			# available as title candidates
+			################################
+
+			every_sibling = {
+				limit = {
+					dsf_is_family_claimant_trigger = { FAMILY = scope:dsf_dying_ruler.house }
+					this != scope:dsf_dying_ruler
+				}
+				save_temporary_scope_as = dsf_adopting_heir_sibling
+				scope:dsf_dying_ruler = {
+					every_held_title = {
+						limit = { dsf_is_family_seat_title_trigger = yes }
+						save_temporary_scope_as = dsf_adoption_title
+						scope:dsf_adopting_heir_sibling = {
+							if = {
+								limit = { NOT = { has_claim_on = scope:dsf_adoption_title } }
+								add_unpressed_claim = scope:dsf_adoption_title
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+############################################
+# YEARLY FALLBACK MAINTENANCE
+############################################
+
+yearly_global_pulse = {
+	on_actions = {
+		dsf_yearly_divided_succession_maintenance
+	}
+}
+
+dsf_yearly_divided_succession_maintenance = {
+	effect = {
+		every_ruler = {
+			limit = {
+				dsf_needs_law_review_trigger = yes
+			}
+
+			trigger_event = {
+				id = dsf_divided_succession.0001
+				days = 1
+			}
+
+			# AGOT refreshes legitimate-house claims
+			# during yearly maintenance. Run one day
+			# later so a sovereign cannot retain the
+			# unwanted claim on Dragonstone while it
+			# is held by their own primary heir.
+			trigger_event = {
+				id = dsf_divided_succession.0002
+				days = 1
+			}
+		}
+	}
+}
+
+# These hooks have character roots, except for the capital which is a barony.
+on_title_lost = {
+	on_actions = {
+		dsf_review_after_title_loss
+		dsf_review_title_holder_partners
+	}
+}
+on_vassal_change = { on_actions = { dsf_review_changed_ruler } }
+on_primary_title_change = { on_actions = { dsf_review_changed_ruler } }
+on_government_change = { on_actions = { dsf_review_changed_ruler } }
+on_realm_capital_change = { on_actions = { dsf_review_changed_capital } }
+quarterly_playable_pulse = { on_actions = { dsf_check_active_elections } }
+
+# ROOT is the new holder on gain and the former holder on loss.
+# A child can become or cease to be another ruler's primary heir
+# before that ruler has an election or a registered watcher.
+dsf_review_title_holder_partners = {
+	trigger = {
+		exists = scope:title
+		scope:title = { tier > tier_barony }
+	}
+	effect = {
+		every_spouse = {
+			limit = { is_alive = yes is_ruler = yes }
+			add_to_temporary_list = dsf_partner_rulers
+		}
+		# Include legal co-parents after separation or death. The line
+		# of a deceased child may still have living descendants.
+		every_child = {
+			even_if_dead = yes
+			every_parent = {
+				limit = {
+					this != root
+					is_alive = yes
+					is_ruler = yes
+					NOT = { is_in_list = dsf_partner_rulers }
+				}
+				add_to_temporary_list = dsf_partner_rulers
+			}
+		}
+		# Let CK3 settle the transfer before checking the other seat.
+		every_in_list = {
+			list = dsf_partner_rulers
+			limit = { dsf_needs_law_review_trigger = yes }
+			trigger_event = { id = dsf_divided_succession.0001 days = 1 }
+		}
+	}
+}
+
+dsf_review_after_title_loss = {
+	trigger = { is_alive = yes }
+	effect = {
+		dsf_notify_succession_watchers_effect = yes
+		dsf_schedule_law_review_effect = yes
+		every_ancestor = {
+			limit = { is_alive = yes is_ruler = yes }
+			dsf_schedule_law_review_effect = yes
+		}
+	}
+}
+
+dsf_review_changed_ruler = {
+	effect = {
+		dsf_notify_succession_watchers_effect = yes
+		dsf_schedule_law_review_effect = yes
+	}
+}
+
+dsf_review_changed_capital = {
+	effect = { holder ?= { dsf_schedule_law_review_effect = yes } }
+}
+
+# Changes without a reliable direct hook (claims, disinheritance, exposure)
+# receive a bounded retry for active and previously empty elections.
+dsf_check_active_elections = {
+	trigger = {
+		is_alive = yes
+		OR = {
+			has_character_flag = dsf_retry_empty_election
+			any_held_title = { has_title_law = dsf_divided_dynastic_succession_law }
+		}
+	}
+	effect = {
+		trigger_event = { id = dsf_divided_succession.0001 days = 1 }
+	}
+}

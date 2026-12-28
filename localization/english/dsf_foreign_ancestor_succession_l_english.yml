@@ -1,0 +1,4 @@
+﻿l_english:
+ dsf_foreign_ancestor_house_seniority_law:0 "Dynastic Continuity: Ancestral Return"
+ dsf_foreign_ancestor_house_seniority_law_desc:0 "When this title would pass upward to an ancestor of another house, it instead follows House Seniority within its current ruling house."
+ dsf_foreign_ancestor_house_seniority_law_effects:0 "The oldest eligible member of the current ruling house inherits this title."

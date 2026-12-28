@@ -1,0 +1,96 @@
+﻿namespace = dsf_headship
+
+# Reunite the ancestral seat and house only after the actual inheritance
+# and conversion agree with the succession recorded before death.
+dsf_headship.0001 = {
+	type = character_event
+	hidden = yes
+	trigger = {
+		has_game_rule = agot_dynastic_stability_enabled
+		is_alive = yes
+		government_has_flag = government_is_feudal
+		dsf_valid_ordinary_succession_candidate_trigger = yes
+		exists = scope:dsf_headship_house
+		var:dsf_headship_adopted_house ?= scope:dsf_headship_house
+		house ?= scope:dsf_headship_house
+		scope:dsf_headship_predecessor ?= { is_alive = no }
+		scope:dsf_headship_inherited_title ?= {
+			holder ?= root
+			previous_holder ?= scope:dsf_headship_predecessor
+		}
+		trigger_if = {
+			limit = { exists = scope:dsf_headship_secondary_seat }
+			has_primary_title = scope:dsf_headship_inherited_title
+		}
+	}
+
+	immediate = {
+		# A blocked office cannot cancel a confirmed heir's estate.
+		if = {
+			limit = { dsf_can_appoint_seat_heir_trigger = yes }
+			save_temporary_scope_as = dsf_dhh_choice
+			if = {
+				limit = {
+					dsf_dhh_enabled_trigger = yes
+					house = { any_house_member = { dsf_dhh_landed_member_trigger = yes } }
+				}
+				if = {
+					limit = { dsf_dhh_landed_member_trigger = yes }
+					house = { dsf_dhh_select_head_effect = { BASELINE = root } }
+				}
+				else = {
+					house = { dsf_dhh_select_head_effect = { BASELINE = house_head } }
+				}
+			}
+			house = { dsf_dhh_install_head_effect = yes }
+		}
+		if = {
+			limit = {
+				house ?= scope:dsf_headship_house
+				scope:dsf_headship_inherited_title.holder ?= root
+			}
+			dsf_reconcile_ancestral_estate_effect = yes
+		}
+	}
+}
+
+# Day two. A house change can make the same child heir to two counties
+# after the title-gain checks have already run.
+dsf_headship.0002 = {
+	type = character_event
+	hidden = yes
+	trigger = { is_alive = yes }
+	immediate = {
+		if = {
+			limit = {
+				exists = scope:dsf_dhh_inherited_seat.holder
+				scope:dsf_dhh_inherited_seat.holder = root
+				exists = scope:dsf_dhh_house_at_inheritance
+				exists = house
+				NOT = { house = scope:dsf_dhh_house_at_inheritance }
+			}
+
+			# Preserve the original headship rules independently of succession.
+			if = {
+				limit = {
+					dsf_dhh_enabled_trigger = yes
+					dsf_dhh_can_displace_head_trigger = yes
+				}
+				house = { dsf_dhh_queue_house_effect = yes }
+			}
+
+			# Give the day-one refresh flag time to expire. Recheck only
+			# ruling ancestors who do not already have a DSF election.
+			every_ancestor = {
+				limit = {
+					is_ruler = yes
+					dsf_needs_law_review_trigger = yes
+					NOT = {
+						any_held_title = { has_title_law = dsf_divided_dynastic_succession_law }
+					}
+				}
+				trigger_event = { id = dsf_divided_succession.0001 days = 1 }
+			}
+		}
+	}
+}

@@ -1,0 +1,48 @@
+﻿namespace = dsf_nights_watch_succession
+
+############################################
+# RESTORE NIGHT'S WATCH INHERITANCE BLOCKER
+#
+# AGOT temporarily replaces the normal oath with
+# nightswatch_temp while a new Lord Commander or
+# First Ranger receives the command title. That
+# temporary trait has no inheritance blocker. Wait
+# until the title transaction has committed, then
+# restore the permanent oath without removing AGOT's
+# temporary cleanup marker.
+############################################
+
+dsf_nights_watch_succession.0001 = {
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		has_trait = nightswatch_temp
+		NOT = { has_trait = nightswatch }
+	}
+
+	immediate = {
+		# Restore the blocker now. AGOT's native next-day cleanup
+		# supplies the oath XP and removes nightswatch_temp.
+		add_trait = nightswatch
+
+		# Rebuild the new commander's own succession and
+		# every DSF House Seniority title that could have
+		# selected them during AGOT's temporary window.
+		scriptedtests_recalculate_succession = yes
+
+		house ?= {
+			every_house_member = {
+				limit = {
+					is_alive = yes
+					is_ruler = yes
+					any_held_title = {
+						has_title_law = dsf_foreign_ancestor_house_seniority_law
+					}
+				}
+
+				scriptedtests_recalculate_succession = yes
+			}
+		}
+	}
+}

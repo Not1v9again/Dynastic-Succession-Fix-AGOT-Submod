@@ -1,0 +1,45 @@
+﻿on_became_dynasty_head = {
+	on_actions = { dsf_follow_inherited_dynasty_banners }
+}
+
+dsf_follow_inherited_dynasty_banners = {
+	trigger = {
+		is_alive = yes
+		dynasty ?= scope:dynasty
+		house.house_head ?= this
+		scope:dynasty.dynast ?= root
+		scope:dynasty ?= { has_variable_list = dsf_pending_dynasty_banners }
+	}
+	effect = {
+		save_temporary_scope_as = dsf_banner_native_dynast
+		scope:dynasty = {
+			# Take a copy because each completed appointment removes its banner.
+			every_in_list = {
+				variable = dsf_pending_dynasty_banners
+				limit = {
+					var:banner_dynasty ?= scope:dynasty
+					exists = artifact_owner
+					var:dsf_banner_custodian ?= artifact_owner
+				}
+				add_to_temporary_list = dsf_banners_for_new_dynast
+			}
+			every_in_list = {
+				list = dsf_banners_for_new_dynast
+				dsf_end_dynasty_banner_followup_effect = yes
+				dsf_give_banner_to_dynast_effect = yes
+			}
+		}
+	}
+}
+
+on_artifact_changed_owner = {
+	on_actions = { dsf_cancel_transferred_dynasty_banner }
+}
+
+dsf_cancel_transferred_dynasty_banner = {
+	trigger = {
+		has_variable = dsf_banner_custodian
+		NOT = { scope:owner ?= var:dsf_banner_custodian }
+	}
+	effect = { dsf_end_dynasty_banner_followup_effect = yes }
+}

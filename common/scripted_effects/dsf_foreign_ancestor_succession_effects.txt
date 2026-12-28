@@ -1,0 +1,88 @@
+﻿dsf_schedule_foreign_ancestor_succession_update_effect = {
+	if = {
+		limit = {
+			is_alive = yes
+			is_ruler = yes
+		}
+		trigger_event = {
+			id = dsf_foreign_ancestor_succession.0001
+			days = 1
+		}
+	}
+}
+
+# Ruler scope. First expose ordinary succession, then evaluate each title
+# independently and commit the replacement law in this same event.
+dsf_remove_ancestor_laws_effect = {
+	every_held_title = {
+		limit = { dsf_uses_ancestral_return_trigger = yes }
+		remove_title_law = dsf_foreign_ancestor_house_seniority_law
+		save_temporary_scope_as = dsf_removed_ancestor_title
+	}
+	if = {
+		limit = { exists = scope:dsf_removed_ancestor_title }
+		scriptedtests_recalculate_succession = yes
+	}
+}
+
+dsf_apply_ancestor_laws_effect = {
+	if = {
+		limit = {
+			government_has_flag = government_is_feudal
+			dsf_in_succession_area_trigger = yes
+			exists = house
+		}
+
+		every_held_title = {
+			limit = {
+				tier > tier_barony
+				is_landless_type_title = no
+				is_noble_family_title = no
+				exists = current_heir
+
+				NOR = {
+					has_title_law = dsf_divided_dynastic_succession_law
+					has_title_law_flag = elective_succession_law
+					has_title_law_flag = appointment_type_succession
+					has_title_law = law_of_the_land_succession_law
+					is_temporal_head_of_faith_trigger = yes
+				}
+
+				holder = {
+					government_has_flag = government_is_feudal
+					NOT = {
+						has_realm_law_flag = appointment_type_succession
+					}
+				}
+			}
+
+			current_heir = {
+				save_temporary_scope_as = dsf_foreign_ancestor_heir
+			}
+
+			if = {
+				limit = {
+					scope:dsf_foreign_ancestor_heir = {
+						dsf_valid_ordinary_succession_candidate_trigger = yes
+						exists = house
+						house ?= {
+							this != root.house
+						}
+					}
+					root = {
+						any_ancestor = {
+							this = scope:dsf_foreign_ancestor_heir
+						}
+					}
+				}
+
+				add_title_law = dsf_foreign_ancestor_house_seniority_law
+				save_temporary_scope_as = dsf_restored_ancestor_title
+			}
+		}
+	}
+	if = {
+		limit = { exists = scope:dsf_restored_ancestor_title }
+		scriptedtests_recalculate_succession = yes
+	}
+}

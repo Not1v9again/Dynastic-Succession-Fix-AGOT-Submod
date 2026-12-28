@@ -1,0 +1,13 @@
+﻿l_english:
+ dsf_divided_dynastic_succession_law:0 "Dynastic Continuity"
+ dsf_divided_dynastic_succession_law_desc:0 "This title follows a separate line of inheritance when its expected heir is reserved for a superior dynastic inheritance."
+ dsf_divided_dynastic_succession_law_effects:0 "An heir reserved for another major inheritance is excluded from this title's succession."
+
+ dsf_divided_dynastic_elective:0 "Dynastic Continuity"
+ dsf_divided_dynastic_elective_desc:0 "The title passes to the closest eligible representative of its traditional ruling house who is not reserved for another major inheritance."
+
+ dsf_divided_dynastic_elective_electors:0 "Title Holder and Continuity Representative"
+ dsf_divided_dynastic_elective_electors_tooltip:0 "The current holder controls the title's dynastic succession. For player-held titles, one eligible ruler preserves the holder's nomination during succession updates."
+
+ dsf_divided_dynastic_elective_candidates:0 "Eligible House Successors"
+ dsf_divided_dynastic_elective_candidates_tooltip:0 "Eligible relatives connected to the title's traditional ruling house who are not reserved for another major inheritance."

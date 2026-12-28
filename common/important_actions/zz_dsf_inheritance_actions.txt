@@ -1,0 +1,57 @@
+﻿############################################
+# NOMINATE-SUCCESSOR ALERT
+#
+# Override only this database entry. A valid
+# nomination remembered by DSF is restored by
+# its continuity elector after a law rebuild.
+# Do not create a false alert while CK3 commits
+# that elector's vote on the following tick.
+############################################
+
+action_nominate_successor = {
+	type = alert
+
+	check_create_action = {
+		ordered_election_title = {
+			order_by = tier
+
+			limit = {
+				has_order_of_succession = election
+
+				NOR = {
+					has_character_nominiated = root
+
+					AND = {
+						has_title_law = dsf_divided_dynastic_succession_law
+						dsf_has_current_player_nomination_trigger = yes
+
+						OR = {
+							has_variable = dsf_player_nomination_restore_grace
+
+							dsf_player_nomination_is_carried_trigger = yes
+						}
+					}
+				}
+			}
+
+			try_create_important_action = {
+				important_action_type = action_nominate_successor
+				landed_title = this
+			}
+		}
+	}
+
+	effect = {
+		scope:landed_title = {
+			if = {
+				limit = {
+					has_order_of_succession = election
+				}
+
+				open_view_data = {
+					view = title_election
+				}
+			}
+		}
+	}
+}

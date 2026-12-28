@@ -1,0 +1,71 @@
+﻿############################################
+# CURRENT PLAYER NOMINATION
+#
+# Current scope is a landed title.
+############################################
+
+dsf_has_current_player_nomination_trigger = {
+	holder = {
+		is_ai = no
+	}
+
+	exists = var:dsf_player_nominee
+	exists = var:dsf_player_nominator
+
+	holder = {
+		this = prev.var:dsf_player_nominator
+	}
+
+	var:dsf_player_nominee = {
+		is_alive = yes
+		dsf_valid_divided_election_candidate_trigger = yes
+	}
+}
+
+############################################
+# VALID STORED PLAYER NOMINATION
+#
+# Current scope is a landed title.
+############################################
+
+dsf_has_valid_stored_player_nominee_trigger = {
+	dsf_has_current_player_nomination_trigger = yes
+
+	var:dsf_player_nominee = {
+		save_temporary_scope_as = dsf_stored_player_nominee
+	}
+
+	any_election_candidate = {
+		this = scope:dsf_stored_player_nominee
+	}
+}
+
+############################################
+# PLAYER NOMINATION IS BEING CARRIED
+#
+# Current scope is a landed title. The alert
+# is suppressed only after an AI continuity
+# elector has actually cast the stored vote.
+############################################
+
+dsf_player_nomination_is_carried_trigger = {
+	dsf_has_valid_stored_player_nominee_trigger = yes
+
+	save_temporary_scope_as = dsf_player_nomination_title
+
+	var:dsf_player_nominee = {
+		save_temporary_scope_as = dsf_carried_player_nominee
+	}
+
+	any_elector = {
+		is_ai = yes
+		save_temporary_scope_as = dsf_continuity_elector
+
+		scope:dsf_carried_player_nominee = {
+			has_election_vote_of = {
+				who = scope:dsf_continuity_elector
+				title = scope:dsf_player_nomination_title
+			}
+		}
+	}
+}

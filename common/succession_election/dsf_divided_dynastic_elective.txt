@@ -1,0 +1,223 @@
+﻿############################################
+# DIVIDED DYNASTIC SUCCESSION
+############################################
+
+dsf_divided_dynastic_elective = {
+
+	elector_vote_strength = {
+		base = 1
+
+		# A human holder's live vote always wins
+		# over the single continuity proxy.
+		modifier = {
+			add = 1
+			this = scope:holder
+			scope:holder = {
+				is_ai = no
+			}
+		}
+	}
+
+	electors = {
+		# Keep the holder plus at most one proxy.
+		# AI-held titles never add a proxy and
+		# therefore retain their original sole
+		# holder-elector behavior unchanged.
+		max = 2
+
+		priority = {
+			base = 0
+
+			modifier = {
+				add = 1000000
+				this = scope:holder
+			}
+
+			modifier = {
+				add = 1000
+				is_ai = yes
+			}
+		}
+
+		add = holder
+
+		# Human votes are erased when CK3 rebuilds
+		# an elective law. One AI ruler temporarily
+		# carries the stored player choice so succession
+		# remains stable without another forced vote.
+		add = {
+			type = holder_direct_vassals
+
+			limit = {
+				is_alive = yes
+				is_ai = yes
+				scope:holder = {
+					is_ai = no
+				}
+				scope:title = {
+					dsf_has_current_player_nomination_trigger = yes
+				}
+			}
+		}
+
+		add = {
+			type = title_dejure_vassals
+
+			limit = {
+				is_alive = yes
+				is_ai = yes
+				scope:holder = {
+					is_ai = no
+				}
+				scope:title = {
+					dsf_has_current_player_nomination_trigger = yes
+				}
+			}
+		}
+
+		add = {
+			type = holder_dynasty
+
+			limit = {
+				is_alive = yes
+				is_landed = yes
+				is_ai = yes
+				scope:holder = {
+					is_ai = no
+				}
+				scope:title = {
+					dsf_has_current_player_nomination_trigger = yes
+				}
+			}
+		}
+
+		add = {
+			type = holder_close_or_extended_family
+
+			limit = {
+				is_alive = yes
+				is_ai = yes
+				scope:holder = {
+					is_ai = no
+				}
+				scope:title = {
+					dsf_has_current_player_nomination_trigger = yes
+				}
+			}
+		}
+
+		add = {
+			type = holder_spouses
+
+			limit = {
+				is_alive = yes
+				is_ai = yes
+				scope:holder = {
+					is_ai = no
+				}
+				scope:title = {
+					dsf_has_current_player_nomination_trigger = yes
+				}
+			}
+		}
+
+		add = {
+			type = title_claimants
+
+			limit = {
+				is_alive = yes
+				is_ai = yes
+				scope:holder = {
+					is_ai = no
+				}
+				scope:title = {
+					dsf_has_current_player_nomination_trigger = yes
+				}
+			}
+		}
+	}
+
+	candidates = {
+		add = {
+			type = holder_close_or_extended_family
+			limit = { dsf_eligible_divided_candidate_trigger = yes }
+		}
+		add = {
+			type = title_claimants
+			limit = { dsf_eligible_divided_candidate_trigger = yes }
+		}
+
+		# Never widen an election just because a vote is still pending.
+		# holder_dynasty is the native source, filtered to the exact house.
+		add = {
+			type = holder_dynasty
+			limit = {
+				exists = scope:title.var:dsf_preserved_house
+				house ?= scope:title.var:dsf_preserved_house
+				NOT = { is_close_or_extended_family_of = scope:holder }
+				NOT = { has_claim_on = scope:title }
+				dsf_eligible_divided_candidate_trigger = yes
+				scope:holder = {
+					NOT = { any_close_or_extended_family_member = { dsf_eligible_divided_candidate_trigger = yes } }
+				}
+				scope:title = {
+					NOT = { any_claimant = { dsf_eligible_divided_candidate_trigger = yes } }
+				}
+			}
+		}
+	}
+
+	candidate_score = {
+		base = 0
+
+		####################################
+		# Mirror the human holder's current
+		# live choice whenever they update it.
+		####################################
+
+		modifier = {
+			add = 200000000
+
+			scope:holder = {
+				is_ai = no
+			}
+
+			exists = scope:holder_candidate
+
+			scope:candidate = {
+				this = scope:holder_candidate
+			}
+		}
+
+		####################################
+		# Preserve the human holder's last
+		# valid nomination across law rebuilds.
+		####################################
+
+		modifier = {
+			add = 100000000
+
+			scope:holder = {
+				is_ai = no
+			}
+
+			scope:title = {
+				exists = var:dsf_player_nominee
+				exists = var:dsf_player_nominator
+
+				holder = {
+					this = prev.var:dsf_player_nominator
+				}
+			}
+
+			scope:candidate = {
+				this = scope:title.var:dsf_player_nominee
+			}
+		}
+
+		# The last-moment AI check uses this same title and candidate score.
+		modifier = {
+			add = { value = dsf_continuity_score }
+		}
+	}
+}

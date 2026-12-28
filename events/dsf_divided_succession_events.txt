@@ -1,0 +1,507 @@
+﻿############################################
+# DIVIDED DYNASTIC SUCCESSION EVENTS
+############################################
+
+namespace = dsf_divided_succession
+
+############################################
+# Delayed succession recalculation
+#
+# Runs after CK3 has recalculated the living
+# parent's heirs following a child's death.
+############################################
+
+dsf_divided_succession.0001 = {
+	type = character_event
+	hidden = yes
+	trigger = {
+		dsf_needs_law_review_trigger = yes
+		NOT = { has_character_flag = dsf_refresh_in_progress }
+	}
+	immediate = {
+		add_character_flag = { flag = dsf_refresh_in_progress days = 1 }
+		# Do not mistake Ancestral Return's seniority order for the ordinary line.
+		dsf_remove_ancestor_laws_effect = yes
+		dsf_update_divided_succession_effect = yes
+		dsf_register_watcher_effect = yes
+		if = {
+			limit = { exists = scope:dsf_removed_ancestor_title }
+			dsf_apply_ancestor_laws_effect = yes
+		}
+		if = {
+			limit = { any_held_title = { has_title_law = dsf_divided_dynastic_succession_law } }
+			trigger_event = { id = dsf_divided_succession.0004 days = 1 }
+		}
+	}
+}
+
+############################################
+# Dragonstone claim cleanup
+############################################
+
+dsf_divided_succession.0002 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		is_ruler = yes
+		government_has_flag = government_is_feudal
+		exists = primary_heir
+		primary_heir = {
+			is_ruler = yes
+		}
+	}
+
+	immediate = {
+		save_scope_as = dsf_appanage_claimant
+
+		primary_heir = {
+			every_held_title = {
+				limit = {
+					tier > tier_barony
+					OR = {
+						this = title:k_dragonstone
+						this = title:d_dragonstone
+						this = title:c_dragonstone
+					}
+				}
+
+				save_temporary_scope_as = dsf_heir_appanage
+
+				scope:dsf_appanage_claimant = {
+					if = {
+						limit = {
+							has_claim_on = scope:dsf_heir_appanage
+						}
+
+						remove_claim = scope:dsf_heir_appanage
+					}
+				}
+			}
+		}
+	}
+}
+
+############################################
+# Dragonstone reverts to the Iron Throne when
+# its non-Targaryen holder dies while serving
+# as the Iron Throne ruler's primary heir.
+# This mirrors AGOT's agot_dragonstone.0006.
+############################################
+
+dsf_divided_succession.0003 = {
+	hidden = yes
+
+	trigger = {
+		has_game_rule = agot_dynastic_stability_enabled
+		title:h_the_iron_throne.holder ?= {
+			exists = dynasty
+			dynasty = dynasty:dynn_Targaryen
+			save_temporary_scope_as = dsf_dragonstone_monarch
+		}
+		top_liege = title:h_the_iron_throne.holder
+		OR = {
+			is_ai = yes
+			trigger_if = {
+				limit = {
+					title:h_the_iron_throne.holder = {
+						is_ai = yes
+					}
+				}
+				is_ai = no
+			}
+		}
+		NOT = {
+			dynasty = dynasty:dynn_Targaryen
+		}
+		is_primary_heir_of = scope:dsf_dragonstone_monarch
+		OR = {
+			has_title = title:k_dragonstone
+			NOT = { exists = title:k_dragonstone.holder }
+		}
+		has_title = title:d_dragonstone
+		has_title = title:c_dragonstone
+		NOT = {
+			this = title:h_the_iron_throne.holder
+		}
+	}
+
+	immediate = {
+		title:h_the_iron_throne.holder = { save_scope_as = heir }
+
+		# Preserve AGOT's artifact and hostage handling.
+		every_character_artifact = {
+			set_owner = {
+				target = scope:heir
+				history = {
+					type = inherited
+					recipient = scope:heir
+				}
+			}
+		}
+		every_home_court_hostage = {
+			add_character_flag = dragonstone_hostage
+			set_variable = {
+				name = dragonstone_holder
+				value = root
+			}
+		}
+
+		title:k_dummy_dragonstone = {
+			copy_title_history = title:k_dragonstone
+		}
+
+		if = {
+			limit = {
+				exists = primary_heir
+				primary_heir = {
+					is_landless_adventurer = yes
+				}
+			}
+			create_character = {
+				location = root.capital_province
+				template = pool_repopulate_stewardship
+				faith = root.faith
+				culture = culture:crownlander
+				save_scope_as = temp_heir
+				after_creation = {
+					add_character_flag = marked_for_termination
+				}
+			}
+			set_designated_heir_unsafe = scope:temp_heir
+			if = {
+				limit = {
+					title:k_dragonstone = { title_uses_legitimate_house_mechanic = yes }
+				}
+				agot_set_current_house = {
+					TITLE = title:k_dragonstone
+					HOUSE = title:h_the_iron_throne.holder.house
+				}
+			}
+		}
+
+		if = {
+			limit = {
+				root = { is_ai = no }
+				title:h_the_iron_throne.holder = { is_ai = yes }
+			}
+			set_player_character = title:h_the_iron_throne.holder
+		}
+
+		every_courtier = {
+			scope:heir = { add_courtier ?= prev }
+		}
+
+		title:k_dragonstone = {
+			scope:heir = {
+				add_to_variable_list = {
+					name = dragonstone_titles
+					target = prev
+				}
+			}
+		}
+		title:d_dragonstone = {
+			scope:heir = {
+				add_to_variable_list = {
+					name = dragonstone_titles
+					target = prev
+				}
+			}
+		}
+		title:c_dragonstone = {
+			scope:heir = {
+				add_to_variable_list = {
+					name = dragonstone_titles
+					target = prev
+				}
+			}
+		}
+
+		save_scope_as = deceased_heir
+		scope:heir = {
+			trigger_event = { id = agot_dragonstone.0007 days = 1 }
+		}
+	}
+}
+
+############################################
+# Post-commit succession cache rebuild
+############################################
+
+dsf_divided_succession.0004 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		is_ruler = yes
+		government_has_flag = government_is_feudal
+	}
+
+	immediate = {
+		every_held_title = {
+			limit = {
+				tier > tier_barony
+				is_noble_family_title = no
+				has_title_law = dsf_divided_dynastic_succession_law
+			}
+
+			every_election_candidate = {
+				save_temporary_scope_as = dsf_forced_refresh_candidate
+				# Claimants and distant replacements may be outside the
+				# ordinary snapshot. Store the extra watch on the ruler.
+				root = {
+					if = {
+						limit = {
+							NOT = { is_target_in_variable_list = { name = dsf_watched_succession_characters target = scope:dsf_forced_refresh_candidate } }
+						}
+						add_to_variable_list = { name = dsf_watched_succession_characters target = scope:dsf_forced_refresh_candidate }
+					}
+				}
+			}
+
+			# Elector initialization is needed only for the
+			# human nomination-restoration path. Leave AI-held
+			# DSF elections on their original cache path.
+			if = {
+				limit = {
+					holder = {
+						is_ai = no
+					}
+					dsf_has_current_player_nomination_trigger = yes
+				}
+
+				every_elector = {
+					save_temporary_scope_as = dsf_forced_refresh_elector
+				}
+			}
+
+			# Only a missing candidate pool permits reversion. A delayed vote
+			# or a missing elector cannot cancel a valid election.
+			if = {
+				limit = { NOT = { any_election_candidate = { always = yes } } }
+				set_variable = { name = dsf_empty_election_holder value = root days = 3 }
+				save_temporary_scope_as = dsf_needs_empty_recheck
+			}
+
+			# Do not retain a dead or otherwise invalid
+			# remembered choice. This restores the normal
+			# one-time nomination alert when a new decision
+			# is genuinely required from the player.
+			if = {
+				limit = {
+					holder = {
+						is_ai = no
+					}
+					OR = {
+						has_variable = dsf_player_nominee
+						has_variable = dsf_player_nominator
+						has_variable = dsf_player_nomination_restore_grace
+					}
+					any_election_candidate = { always = yes }
+					NOT = {
+						dsf_has_valid_stored_player_nominee_trigger = yes
+					}
+				}
+
+				if = {
+					limit = {
+						has_variable = dsf_player_nominee
+					}
+
+					remove_variable = dsf_player_nominee
+				}
+
+				if = {
+					limit = {
+						has_variable = dsf_player_nominator
+					}
+
+					remove_variable = dsf_player_nominator
+				}
+
+				if = {
+					limit = {
+						has_variable = dsf_player_nomination_restore_grace
+					}
+
+					remove_variable = dsf_player_nomination_restore_grace
+				}
+			}
+		}
+
+		scriptedtests_recalculate_succession = yes
+
+		if = {
+			limit = { exists = scope:dsf_needs_empty_recheck }
+			trigger_event = { id = dsf_divided_succession.0008 days = 1 }
+		}
+
+		# If CK3 still has not committed the continuity
+		# elector's vote, make one bounded final attempt
+		# on the following day. This is player-only and
+		# does not alter the ordinary DSF AI path.
+		if = {
+			limit = {
+				is_ai = no
+				any_held_title = {
+					tier > tier_barony
+					is_noble_family_title = no
+					has_title_law = dsf_divided_dynastic_succession_law
+					dsf_has_valid_stored_player_nominee_trigger = yes
+					NOT = {
+						dsf_player_nomination_is_carried_trigger = yes
+					}
+				}
+			}
+
+			trigger_event = {
+				id = dsf_divided_succession.0007
+				days = 1
+			}
+		}
+	}
+}
+
+############################################
+# Player election stabilization
+#
+# The elective law is committed only after the
+# refresh event closes. Touch the rebuilt candidate
+# and elector caches in a new event, then recalculate
+# succession again. AI rulers never enter this event.
+############################################
+
+dsf_divided_succession.0007 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		is_ruler = yes
+		is_ai = no
+		government_has_flag = government_is_feudal
+
+		any_held_title = {
+			tier > tier_barony
+			is_noble_family_title = no
+			has_title_law = dsf_divided_dynastic_succession_law
+			dsf_has_current_player_nomination_trigger = yes
+		}
+	}
+
+	immediate = {
+		scriptedtests_recalculate_succession = yes
+
+		every_held_title = {
+			limit = {
+				tier > tier_barony
+				is_noble_family_title = no
+				has_title_law = dsf_divided_dynastic_succession_law
+				dsf_has_current_player_nomination_trigger = yes
+			}
+
+			every_election_candidate = {
+				save_temporary_scope_as = dsf_player_refresh_candidate
+			}
+
+			every_elector = {
+				save_temporary_scope_as = dsf_player_refresh_elector
+			}
+		}
+
+		scriptedtests_recalculate_succession = yes
+	}
+}
+
+############################################
+# Delayed Dragonstone-heir refresh
+#
+# Dragonstone title-gain can run before CK3
+# commits the appanage's native succession line.
+# Compare its shared heir one day later, then
+# refresh affected rulers on the following day.
+############################################
+
+dsf_divided_succession.0005 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		is_ruler = yes
+		exists = primary_heir
+		primary_title = {
+			OR = {
+				this = title:k_dragonstone
+				this = title:d_dragonstone
+				this = title:c_dragonstone
+			}
+		}
+		NOT = {
+			has_character_flag = dsf_shared_primary_heir_refresh_in_progress
+		}
+	}
+
+	immediate = {
+		add_character_flag = {
+			flag = dsf_shared_primary_heir_refresh_in_progress
+			days = 1
+		}
+
+		primary_heir = {
+			save_temporary_scope_as = dsf_new_primary_heir
+		}
+
+		every_ruler = {
+			limit = {
+				is_alive = yes
+				this != root
+				government_has_flag = government_is_feudal
+				exists = primary_heir
+				primary_heir = {
+					this = scope:dsf_new_primary_heir
+				}
+				dsf_in_succession_area_trigger = yes
+			}
+
+			trigger_event = {
+				id = dsf_divided_succession.0001
+				days = 1
+			}
+		}
+	}
+}
+
+# Verify the same title and holder on a second committed tick. A new
+# full refresh cancels the previous marker. Other elections stay intact.
+dsf_divided_succession.0008 = {
+	type = character_event
+	hidden = yes
+	trigger = {
+		is_alive = yes
+		is_ruler = yes
+		any_held_title = { var:dsf_empty_election_holder ?= root }
+	}
+	immediate = {
+		scriptedtests_recalculate_succession = yes
+		every_held_title = {
+			limit = { var:dsf_empty_election_holder ?= root }
+			remove_variable = dsf_empty_election_holder
+			if = {
+				limit = {
+					has_title_law = dsf_divided_dynastic_succession_law
+					NOT = { any_election_candidate = { always = yes } }
+				}
+				dsf_clear_one_election_effect = yes
+				save_temporary_scope_as = dsf_reverted_election
+			}
+		}
+		if = {
+			limit = { exists = scope:dsf_reverted_election }
+			add_character_flag = { flag = dsf_retry_empty_election days = 400 }
+			scriptedtests_recalculate_succession = yes
+		}
+	}
+}

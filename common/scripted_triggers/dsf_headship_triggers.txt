@@ -1,0 +1,105 @@
+﻿# AGOT can retain its nomination variable after the dispute. The usurper's
+# short-lived proclamation flag also covers the interval before war starts.
+dsf_contesting_house_headship_trigger = {
+	OR = {
+		has_character_flag = usurper_proclamation_flag
+		AND = {
+			has_variable = agot_wos_house_head_candidate
+			OR = {
+				has_character_flag = agot_tos_royal_side
+				any_character_war = { using_cb = agot_succession_war }
+			}
+		}
+	}
+}
+
+# Title scope. Prefer AGOT's recognized house. AGOT does not track many
+# duchies and counties; require consecutive holders from this exact house
+# in that case. A one-generation acquisition does not establish a seat.
+dsf_is_recorded_seat_of_house_trigger = {
+	OR = {
+		var:legitimate_house ?= $HOUSE$
+		AND = {
+			NOT = { exists = var:legitimate_house }
+			previous_holder.house ?= $HOUSE$
+			holder.house ?= $HOUSE$
+			trigger_if = {
+				limit = { exists = var:dsf_preserved_house }
+				var:dsf_preserved_house = $HOUSE$
+			}
+		}
+	}
+}
+
+# Title scope before death. Check the actual title heir, which may be the
+# DSF election winner. Secondary seats additionally require an active DSF
+# preservation decision and independent evidence of the house's tenure.
+dsf_eligible_headship_seat_trigger = {
+	tier > tier_barony
+	is_noble_family_title = no
+	NOR = {
+		this = title:k_dragonstone
+		this = title:d_dragonstone
+		this = title:c_dragonstone
+	}
+	OR = {
+		AND = {
+			this = root.primary_title
+			root.house.house_head ?= root
+		}
+		dsf_is_recorded_seat_of_house_trigger = { HOUSE = root.house }
+	}
+	save_temporary_scope_as = dsf_checked_headship_seat
+	OR = {
+		AND = {
+			OR = {
+				has_title_law = dsf_divided_dynastic_succession_law
+				AND = {
+					var:dsf_emergency_predecessor ?= root
+					exists = current_heir
+					var:dsf_emergency_successor ?= current_heir
+				}
+			}
+			var:dsf_preserved_house ?= root.house
+		}
+		AND = {
+			this = root.primary_title
+			exists = root.primary_heir
+			current_heir ?= root.primary_heir
+			current_heir ?= {
+				dynasty != root.dynasty
+				OR = {
+					any_ancestor = { this = root }
+					is_sibling_of = root
+					is_nibling_of = root
+				}
+			}
+		}
+	}
+	current_heir ?= {
+		is_alive = yes
+		exists = house
+		house != root.house
+		dsf_valid_ordinary_succession_candidate_trigger = yes
+		dsf_can_adopt_seat_house_trigger = { SEAT = scope:dsf_checked_headship_seat }
+	}
+}
+
+# Appointment vetoes apply only to the office. Estate eligibility has
+# already been proven by the predecessor, acquisition and adoption checks.
+dsf_can_appoint_seat_heir_trigger = {
+	NOT = {
+		house.house_head ?= {
+			this != root
+			is_landed = yes
+			primary_title ?= {
+				tier >= scope:dsf_headship_inherited_title.tier
+				dsf_is_recorded_seat_of_house_trigger = { HOUSE = scope:dsf_headship_house }
+			}
+		}
+	}
+	house = {
+		dsf_dhh_family_title_locked_trigger = no
+		dsf_dhh_disputed_trigger = no
+	}
+}

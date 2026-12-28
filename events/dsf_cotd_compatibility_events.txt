@@ -1,0 +1,20 @@
+﻿namespace = dsf_cotd_compat
+
+# Follow CK3's error_suppression.0005 pattern for optional variables.
+# DSF reads these names when checking heirlooms. Only Crowns of the Dragon
+# should ever write them in a campaign. Keep this event unreferenced.
+dsf_cotd_compat.0001 = {
+	scope = artifact
+	hidden = yes
+	orphan = yes
+	trigger = { always = no }
+
+	immediate = {
+		# Guard the effects too, in case the event trigger is bypassed.
+		if = {
+			limit = { always = no }
+			set_global_variable = { name = cotd_new_game_enabled value = yes }
+			set_variable = cotd_registered_consort_crown
+		}
+	}
+}

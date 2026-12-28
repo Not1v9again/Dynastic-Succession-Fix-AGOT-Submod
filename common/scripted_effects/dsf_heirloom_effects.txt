@@ -1,0 +1,72 @@
+﻿# Artifact scope. Both the snapshot and the ownership callback can see
+# the same item. A house survives its members and can index overlapping estates.
+dsf_record_estate_item_effect = {
+	save_temporary_scope_as = dsf_recorded_heirloom
+	set_variable = { name = dsf_estate_source value = $SOURCE$ days = 3 }
+	$SOURCE$.house ?= {
+		# Refresh the entry if the same item passes through two estates in three days.
+		if = {
+			limit = {
+				is_target_in_variable_list = { name = dsf_estate_items target = scope:dsf_recorded_heirloom }
+			}
+			remove_list_variable = { name = dsf_estate_items target = scope:dsf_recorded_heirloom }
+		}
+		add_to_variable_list = { name = dsf_estate_items target = scope:dsf_recorded_heirloom days = 3 }
+	}
+}
+
+dsf_snapshot_ancestral_estate_effect = {
+	save_temporary_scope_as = dsf_estate_holder
+	every_character_artifact = {
+		limit = { dsf_is_estate_heirloom_trigger = yes }
+		dsf_record_estate_item_effect = { SOURCE = scope:dsf_estate_holder }
+	}
+}
+
+# Character scope, after the seat and the office have passed. Only consider
+# the deceased's own estate, with the original first recipient still in possession.
+dsf_reconcile_ancestral_estate_effect = {
+	save_scope_as = dsf_headship_heir
+	scope:dsf_headship_house = {
+		# set_owner can trigger another ownership callback. Copy this estate before transfer.
+		every_in_list = {
+			variable = dsf_estate_items
+			limit = { var:dsf_estate_source ?= scope:dsf_headship_predecessor }
+			add_to_temporary_list = dsf_current_estate_items
+		}
+	}
+	every_in_list = {
+		list = dsf_current_estate_items
+		limit = {
+			var:dsf_estate_source ?= scope:dsf_headship_predecessor
+			exists = artifact_owner
+			OR = {
+				artifact_owner = scope:dsf_headship_predecessor
+				var:dsf_estate_recipient ?= artifact_owner
+			}
+			dsf_heirloom_matches_seat_trigger = {
+				SEAT = scope:dsf_headship_inherited_title
+				HOUSE = scope:dsf_headship_house
+				DECEASED = scope:dsf_headship_predecessor
+			}
+		}
+		if = {
+			limit = {
+				exists = var:banner_dynasty
+				NOT = { has_variable = artifact_succession_title }
+			}
+			dsf_follow_settling_dynasty_banner_effect = yes
+		}
+		else_if = {
+			limit = { artifact_owner != scope:dsf_headship_heir }
+			set_owner = {
+				target = scope:dsf_headship_heir
+				history = {
+					type = inherited
+					actor = scope:dsf_headship_predecessor
+					recipient = scope:dsf_headship_heir
+				}
+			}
+		}
+	}
+}

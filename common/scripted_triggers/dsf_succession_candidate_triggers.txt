@@ -1,0 +1,315 @@
+﻿# Character scope is the child. Ask about the marriage between their legal
+# parents, including when one parent has more than one spouse.
+dsf_parents_marriage_type_trigger = {
+	father ?= {
+		any_spouse = {
+			this = scope:dsf_line_child.mother
+			$TYPE$ = yes
+		}
+	}
+}
+
+dsf_child_follows_house_parent_trigger = {
+	trigger_if = {
+		limit = { exists = var:dsf_birth_house_parent }
+		var:dsf_birth_house_parent = scope:dsf_line_parent
+		OR = {
+			father ?= scope:dsf_line_parent
+			mother ?= scope:dsf_line_parent
+		}
+	}
+	trigger_else_if = {
+		limit = {
+			exists = mother
+			father ?= { is_spouse_of = scope:dsf_line_child.mother }
+		}
+		OR = {
+			AND = {
+				father ?= scope:dsf_line_parent
+				dsf_parents_marriage_type_trigger = { TYPE = patrilinear_marriage }
+			}
+			AND = {
+				mother ?= scope:dsf_line_parent
+				dsf_parents_marriage_type_trigger = { TYPE = matrilinear_marriage }
+			}
+		}
+	}
+	trigger_else = {
+		# An ended union in an old save may have no surviving contract. Only
+		# follow this edge if both parents belong to the adopting line, or
+		# if the other parent cannot explain the house.
+		OR = {
+			AND = {
+				father ?= { is_in_list = dsf_line_members }
+				mother ?= { is_in_list = dsf_line_members }
+			}
+			AND = {
+				father ?= scope:dsf_line_parent
+				NOR = {
+					mother.house ?= scope:dsf_line_old_house
+					mother.house ?= scope:dsf_line_child.house
+				}
+			}
+			AND = {
+				mother ?= scope:dsf_line_parent
+				NOR = {
+					father.house ?= scope:dsf_line_old_house
+					father.house ?= scope:dsf_line_child.house
+				}
+			}
+		}
+	}
+}
+
+############################################
+# VALID ORDINARY SUCCESSION CANDIDATE
+#
+# Do not use the generic elective exclusions here:
+# some characters (such as crusader kings) are valid
+# ordinary heirs even though elective systems hide
+# them. This trigger only excludes sworn orders and
+# AGOT's temporary Night's Watch transfer state.
+############################################
+
+dsf_valid_ordinary_succession_candidate_trigger = {
+	agot_is_member_of_nights_watch = no
+
+	NOR = {
+		has_trait = kingsguard
+		has_trait = maester
+		has_trait = maester_historical
+		has_trait = septon
+		has_trait = silent_sister
+		has_trait = devoted
+		has_trait = order_member
+		government_has_flag = government_is_nw
+		government_has_flag = government_is_first_ranger
+		government_has_flag = government_is_kg
+		government_has_flag = government_is_silent_sisters
+		government_has_flag = government_is_the_citadel
+		government_has_flag = government_is_holy_order
+	}
+}
+
+############################################
+# VALID DIVIDED-ELECTION CANDIDATE
+#
+# Preserve DSF's existing elective rules, then add
+# the sworn-order exclusions that AGOT's general
+# candidate trigger does not fully cover.
+############################################
+
+dsf_valid_divided_election_candidate_trigger = {
+	has_unelectable_trait_trigger = no
+	has_unelectable_government_trigger = no
+	agot_valid_general_elector_candidates_trigger = yes
+	dsf_valid_ordinary_succession_candidate_trigger = yes
+}
+
+# Title scope inside the election. Ignore inherited titles of the current
+# holder in the caller, so a duchy can pass with its own counties.
+# Matching DSF protection waives only an equal-tier conflict.
+dsf_election_title_conflicts_trigger = {
+	OR = {
+		tier > scope:title.tier
+		AND = {
+			tier = scope:title.tier
+			NOT = { var:dsf_preserved_house ?= scope:title.var:dsf_preserved_house }
+		}
+	}
+}
+
+# Character scope. Use the same legal descent, branch and inheritance
+# requirements for all entry routes, including a sibling with a claim.
+dsf_eligible_divided_candidate_trigger = {
+	exists = scope:title.var:dsf_preserved_house
+	exists = scope:holder
+	save_temporary_scope_as = dsf_candidate
+	dsf_valid_divided_election_candidate_trigger = yes
+	is_alive = yes
+	this != scope:holder
+	trigger_if = {
+		limit = { scope:title = { has_title_law = male_only_law } }
+		is_female = no
+	}
+	trigger_else_if = {
+		limit = { scope:title = { has_title_law = female_only_law } }
+		is_female = yes
+	}
+	trigger_else_if = {
+		limit = { scope:holder = { has_realm_law = male_only_law } }
+		is_female = no
+	}
+	trigger_else_if = {
+		limit = { scope:holder = { has_realm_law = female_only_law } }
+		is_female = yes
+	}
+	trigger_else = {
+		# No strict title or realm restriction. Continue with the remaining checks.
+		always = yes
+	}
+	trigger_if = {
+		limit = { exists = scope:title.var:dsf_reserved_superior_branch }
+		this != scope:title.var:dsf_reserved_superior_branch
+		NOT = { any_ancestor = { this = scope:title.var:dsf_reserved_superior_branch } }
+	}
+	OR = {
+		house ?= scope:title.var:dsf_preserved_house
+		any_ancestor = { house ?= scope:title.var:dsf_preserved_house }
+	}
+	NOR = {
+		any_held_title = { dsf_election_title_conflicts_trigger = yes }
+		any_heir_title = {
+			dsf_election_title_conflicts_trigger = yes
+			holder ?= {
+				this != scope:holder
+				NOT = { is_sibling_of = scope:dsf_candidate }
+				save_temporary_scope_as = dsf_higher_title_holder
+			}
+			scope:dsf_candidate = { is_primary_heir_of = scope:dsf_higher_title_holder }
+		}
+		any_parent = {
+			is_alive = yes
+			this != scope:holder
+			save_temporary_scope_as = dsf_candidate_parent
+			scope:dsf_candidate = { is_primary_heir_of = scope:dsf_candidate_parent }
+			any_heir_title = {
+				dsf_election_title_conflicts_trigger = yes
+				holder ?= {
+					this != scope:holder
+					save_temporary_scope_as = dsf_higher_title_holder
+				}
+				scope:dsf_candidate_parent = { is_primary_heir_of = scope:dsf_higher_title_holder }
+			}
+		}
+	}
+}
+
+# Caller supplies the title rank list. A deceased founder's place
+# survives even when the ordinary heir list no longer reaches that slot.
+dsf_has_preserved_rank_trigger = {
+	has_character_flag = dsf_has_social_branch_marker
+	# Distant house reserves follow the native order and family tie-breaks.
+	OR = {
+		is_close_or_extended_family_of = scope:holder
+		has_claim_on = scope:title
+	}
+	scope:title = { has_variable_list = $RANK_LIST$ }
+	any_in_list = {
+		variable = dsf_social_branch_founders
+		save_temporary_scope_as = dsf_scored_social_founder
+		scope:title = {
+			is_target_in_variable_list = {
+				name = $RANK_LIST$
+				target = scope:dsf_scored_social_founder
+			}
+		}
+	}
+}
+
+# Title scope. A temporary appanage, a landless title or a Noble Family
+# title does not establish a permanent landed seat for adoption or claims.
+dsf_is_family_seat_title_trigger = {
+	tier > tier_barony
+	is_noble_family_title = no
+	is_landless_type_title = no
+	NOR = {
+		this = title:k_dragonstone
+		this = title:d_dragonstone
+		this = title:c_dragonstone
+	}
+}
+
+# Character scope. Ignore the inherited title itself after title gain.
+dsf_can_adopt_seat_house_trigger = {
+	NOT = {
+		any_held_title = {
+			this != $SEAT$
+			tier >= $SEAT$.tier
+			dsf_is_family_seat_title_trigger = yes
+		}
+	}
+}
+
+# Keep the adoption and claim routes on the public line. A shared
+# parent alone does not establish a claim through that parent's spouse.
+dsf_is_family_claimant_trigger = {
+	is_alive = yes
+	OR = {
+		house ?= $FAMILY$
+		any_ancestor = { house ?= $FAMILY$ }
+	}
+}
+
+# Dying AI ruler. Cover the interval through the day-three review only
+# when a descendant's newly inherited seat already shares our first heir.
+dsf_recent_shared_heir_trigger = {
+	has_game_rule = agot_dynastic_stability_enabled
+	exists = primary_title
+	exists = primary_heir
+	NOT = { exists = designated_heir }
+	primary_title = { dsf_is_family_seat_title_trigger = yes }
+	primary_heir = {
+		is_alive = yes
+		exists = house
+		house != root.house
+		dsf_valid_ordinary_succession_candidate_trigger = yes
+		any_heir_title = {
+			tier >= root.primary_title.tier
+			dsf_is_family_seat_title_trigger = yes
+			current_heir ?= root.primary_heir
+			previous_holder ?= {
+				is_alive = no
+				days_since_death <= 3
+			}
+			holder ?= {
+				this != root
+				is_alive = yes
+				has_primary_title = prev
+				house ?= root.primary_heir.house
+				primary_heir ?= root.primary_heir
+				NOT = { is_sibling_of = root.primary_heir }
+				any_ancestor = { this = root }
+			}
+		}
+	}
+	# Only ordinary seats with a single agreed heir may be considered.
+	# Never replace a live election, a special succession or an existing watch.
+	NOR = {
+		has_realm_law_flag = appointment_type_succession
+		has_variable_list = dsf_watched_succession_characters
+		any_held_title = {
+			tier > tier_barony
+			OR = {
+				dsf_is_family_seat_title_trigger = no
+				NOT = { current_heir ?= root.primary_heir }
+				has_title_law_flag = elective_succession_law
+				has_title_law_flag = appointment_type_succession
+				dsf_uses_ancestral_return_trigger = yes
+				is_temporal_head_of_faith_trigger = yes
+				has_variable = dsf_preserved_house
+				has_variable = dsf_reserved_superior_branch
+				has_variable = dsf_ordinary_heir_001
+			}
+		}
+	}
+}
+
+# Title scope. Check every elector, including a surviving continuity proxy.
+# A real vote vetoes the emergency path even if the cached title heir lags.
+dsf_no_recorded_vote_trigger = {
+	save_temporary_scope_as = dsf_ballot_title
+	NOT = {
+		any_elector = {
+			save_temporary_scope_as = dsf_ballot_voter
+			scope:dsf_ballot_title = {
+				any_election_candidate = {
+					has_election_vote_of = {
+						who = scope:dsf_ballot_voter
+						title = scope:dsf_ballot_title
+					}
+				}
+			}
+		}
+	}
+}

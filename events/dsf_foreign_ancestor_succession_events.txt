@@ -1,0 +1,35 @@
+﻿namespace = dsf_foreign_ancestor_succession
+
+dsf_foreign_ancestor_succession.0001 = {
+	type = character_event
+	hidden = yes
+	trigger = {
+		is_ruler = yes
+		dsf_needs_law_review_trigger = yes
+		NOT = { has_character_flag = dsf_foreign_ancestor_refresh_pending }
+	}
+	immediate = {
+		add_character_flag = { flag = dsf_foreign_ancestor_refresh_pending days = 1 }
+		dsf_remove_ancestor_laws_effect = yes
+		# On a fresh title gain even an unprotected title may have a cached heir.
+		if = {
+			limit = { NOT = { exists = scope:dsf_removed_ancestor_title } }
+			scriptedtests_recalculate_succession = yes
+		}
+		dsf_apply_ancestor_laws_effect = yes
+	}
+}
+
+# Finish any pending callback already queued in a Test 2 save.
+dsf_foreign_ancestor_succession.0002 = {
+	type = character_event
+	hidden = yes
+	orphan = yes
+	trigger = { is_alive = yes is_ruler = yes }
+	immediate = {
+		remove_character_flag = dsf_foreign_ancestor_refresh_pending
+		dsf_remove_ancestor_laws_effect = yes
+		scriptedtests_recalculate_succession = yes
+		dsf_apply_ancestor_laws_effect = yes
+	}
+}

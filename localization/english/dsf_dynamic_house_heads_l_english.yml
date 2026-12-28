@@ -1,0 +1,6 @@
+﻿l_english:
+ rule_dsf_dynamic_house_heads:0 "DSF – Dynamic House Heads"
+ setting_dsf_dynamic_house_heads_on:0 "Enabled"
+ setting_dsf_dynamic_house_heads_on_desc:0 "A landed ruler can replace their House Head if their maximum military strength is at least 25% higher."
+ setting_dsf_dynamic_house_heads_off:0 "Disabled"
+ setting_dsf_dynamic_house_heads_off_desc:0 "Keep the usual House Head succession and DSF ancestral seat rules. Military strength cannot trigger a DSF leadership change."

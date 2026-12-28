@@ -1,0 +1,146 @@
+﻿# Dynamic House Heads. Add child on-actions without replacing any Paradox effects.
+# The transfer can involve many titles, multiple houses, or an interim head.
+on_title_gain = { on_actions = { dsf_dhh_queue_member_house dsf_dhh_throne_acquired } }
+on_title_lost = { on_actions = { dsf_dhh_queue_member_house } }
+on_title_destroyed = { on_actions = { dsf_dhh_queue_member_house dsf_dhh_throne_dissolved } }
+on_primary_title_change = { on_actions = { dsf_dhh_queue_member_house } }
+on_became_house_head = { on_actions = { dsf_dhh_queue_member_house } }
+on_government_change = { on_actions = { dsf_dhh_queue_member_house } }
+on_death = { on_actions = { dsf_dhh_head_death } }
+
+dsf_dhh_head_death = {
+	trigger = {
+		dsf_dhh_enabled_trigger = yes
+		exists = house
+		is_house_head = yes
+	}
+	effect = {
+		house = { dsf_dhh_queue_house_effect = yes }
+	}
+}
+
+dsf_dhh_queue_member_house = {
+	trigger = {
+		dsf_dhh_enabled_trigger = yes
+		exists = house
+	}
+	effect = {
+		house = { dsf_dhh_queue_house_effect = yes }
+	}
+}
+
+# Carry the original house through the delay even if the initiating member dies
+# or leaves the house. Re-read all members and ranks at execution time.
+dsf_dhh_review_pending_house = {
+	effect = {
+		scope:dsf_dhh_queued_house ?= {
+			# The inherited seat has its own day-one comparison. Avoid a
+			# competing appointment regardless of callback order. Retry once
+			# the short marker expires, even if the seat event was cancelled.
+			if = {
+				limit = {
+					dsf_dhh_enabled_trigger = yes
+					has_variable = dsf_dhh_settling_seat
+				}
+				set_variable = { name = dsf_dhh_review_pending value = yes days = 5 }
+				trigger_event = { on_action = dsf_dhh_review_pending_house days = 2 }
+			}
+			else = {
+				dsf_dhh_review_house_effect = yes
+				remove_variable = dsf_dhh_review_pending
+			}
+		}
+	}
+}
+
+# One pass at game start. A character scan also finds baron-only houses
+# and houses that currently lack a Dynasty Head.
+on_game_start_after_lobby = { on_actions = { dsf_dhh_audit_houses } }
+
+dsf_dhh_audit_houses = {
+	trigger = { dsf_dhh_enabled_trigger = yes }
+	effect = {
+		every_living_character = {
+			limit = {
+				is_landed = yes
+				exists = house
+				house = { NOT = { has_variable = dsf_dhh_review_pending } }
+				dsf_dhh_can_displace_head_trigger = yes
+			}
+			house = { dsf_dhh_queue_house_effect = yes }
+		}
+	}
+}
+
+# Spread military checks across the calendar. The annual fallback also
+# covers barons and existing saves without an expensive January world scan.
+quarterly_playable_pulse = { on_actions = { dsf_dhh_check_contender } }
+random_yearly_everyone_pulse = { on_actions = { dsf_dhh_check_contender } }
+
+dsf_dhh_check_contender = {
+	trigger = {
+		dsf_dhh_enabled_trigger = yes
+		is_landed = yes
+		dsf_dhh_can_displace_head_trigger = yes
+	}
+	effect = {
+		house = { dsf_dhh_queue_house_effect = yes }
+	}
+}
+
+# Capital change is rooted in the new barony, not the ruler.
+on_realm_capital_change = { on_actions = { dsf_dhh_capital_changed } }
+dsf_dhh_capital_changed = {
+	trigger = { dsf_dhh_enabled_trigger = yes }
+	effect = {
+		holder.house ?= { dsf_dhh_queue_house_effect = yes }
+	}
+}
+
+# The vassal changing liege may bring a whole overseas realm in or out.
+# Even a non-feudal liege can have eligible feudal sub-vassals.
+on_vassal_change = { on_actions = { dsf_dhh_realm_changed } }
+dsf_dhh_realm_changed = {
+	trigger = { dsf_dhh_enabled_trigger = yes }
+	effect = {
+		house ?= { dsf_dhh_queue_house_effect = yes }
+		if = {
+			limit = {
+				is_landed = yes
+				highest_held_title_tier >= tier_county
+				OR = {
+					dsf_dhh_in_iron_throne_realm_trigger = yes
+					scope:old_liege ?= { dsf_dhh_in_iron_throne_realm_trigger = yes }
+				}
+			}
+			every_vassal_or_below = {
+				limit = {
+					is_landed = yes
+					government_has_flag = government_is_feudal
+					exists = house
+					agot_flavour_capital_is_in_westerosi_trigger = no
+				}
+				house = { dsf_dhh_queue_house_effect = yes }
+			}
+		}
+	}
+}
+
+# Creation and dissolution can change distant sub-vassals' eligibility
+# without changing their immediate lieges. Recheck after borders settle.
+dsf_dhh_throne_acquired = {
+	trigger = {
+		dsf_dhh_enabled_trigger = yes
+		scope:title ?= title:h_the_iron_throne
+		NOT = { exists = scope:previous_holder }
+	}
+	effect = { trigger_event = { on_action = dsf_dhh_audit_houses days = 1 } }
+}
+
+dsf_dhh_throne_dissolved = {
+	trigger = {
+		dsf_dhh_enabled_trigger = yes
+		scope:landed_title ?= title:h_the_iron_throne
+	}
+	effect = { trigger_event = { on_action = dsf_dhh_audit_houses days = 1 } }
+}

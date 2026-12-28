@@ -1,0 +1,313 @@
+﻿# Artifact scope. Only the death transaction may select an owner.
+dsf_is_inheritable_house_weapon_trigger = {
+	exists = var:traditional_house_owner
+	OR = {
+		has_variable = valyrian_steel
+		artifact_slot_type = primary_armament
+	}
+	NOT = { has_artifact_modifier = vs_dawn_modifier }
+}
+
+dsf_is_royal_consort_design_trigger = {
+	OR = {
+		has_variable = circlet_visenya_artifact
+		has_variable = circlet_rhaenys_artifact
+		has_variable = crown_alysanne_artifact
+		has_variable = crown_rhaella_artifact
+	}
+}
+
+dsf_is_throne_crown_trigger = {
+	OR = {
+		has_variable = crown_aegon_i_artifact
+		has_variable = crown_aenys_artifact
+		has_variable = crown_jaehaerys_artifact
+		has_variable = crown_aegon_iii_artifact
+		has_variable = crown_baelor_artifact
+		has_variable = crown_aegon_iv_artifact
+		has_variable = crown_maekar_artifact
+		has_variable = robertI_crown_artifact
+		has_variable = joffreyI_crown_artifact
+		dsf_is_royal_consort_design_trigger = yes
+	}
+}
+
+# Take a bounded snapshot of the deceased's inventory. Historical headgear
+# still needs an exact design and seat match before ownership can change.
+dsf_is_estate_heirloom_trigger = {
+	OR = {
+		has_variable = banner_house
+		has_variable = banner_dynasty
+		AND = {
+			NOT = { has_variable = artifact_succession_title }
+			OR = {
+				dsf_is_inheritable_house_weapon_trigger = yes
+				AND = {
+					artifact_type = helmet
+					has_variable = historical_unique_artifact
+					NOT = { has_variable = cotd_registered_consort_crown }
+					NAND = {
+						has_global_variable = cotd_new_game_enabled
+						dsf_is_royal_consort_design_trigger = yes
+					}
+				}
+			}
+		}
+	}
+}
+
+# SEAT is the inherited title and HOUSE is the house DSF preserves there.
+# Higher-tier historical seats use the preferred capital set in AGOT.
+dsf_regional_crown_matches_seat_trigger = {
+	OR = {
+		AND = {
+			has_variable = crown_of_the_tides_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Velaryon
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_driftmark } }
+		}
+		AND = {
+			has_variable = crown_of_winter_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Stark
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_winterfell } }
+		}
+		AND = {
+			has_variable = falcon_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Arryn
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_the_eyrie } }
+		}
+		AND = {
+			has_variable = tully_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Tully
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_riverrun } }
+		}
+		AND = {
+			OR = {
+				has_variable = westerlands_crown_artifact
+				has_variable = westerlands2_crown_artifact
+			}
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Lannister
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_casterly_rock } }
+		}
+		AND = {
+			has_variable = greyjoy_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Greyjoy
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_pyke } }
+		}
+		AND = {
+			has_variable = dorne_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Martell
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_sunspear } }
+		}
+		AND = {
+			has_variable = reach_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Tyrell
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_highgarden } }
+		}
+		AND = {
+			OR = {
+				has_variable = crown_of_gardener_peace_artifact
+				has_variable = crown_of_gardener_war_iron_artifact
+			}
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Gardener
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_highgarden } }
+		}
+		AND = {
+			OR = {
+				has_variable = stormlands_crown_artifact
+				has_variable = iron_stag_crown_artifact
+			}
+			OR = {
+				$HOUSE$.house_dynasty ?= dynasty:dynn_Baratheon
+				$HOUSE$.house_dynasty ?= dynasty:dynn_Durrandon
+			}
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_storms_end } }
+		}
+		AND = {
+			has_variable = blackwood_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Blackwood
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_raventree } }
+		}
+		AND = {
+			OR = {
+				has_variable = bolton_crown_artifact
+				has_variable = bolton_skin_crown_artifact
+			}
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Bolton
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_the_dreadfort } }
+		}
+		AND = {
+			has_variable = cargyll_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Cargyll
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_strongmead } }
+		}
+		AND = {
+			has_variable = swann_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Swann
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_stonehelm } }
+		}
+		AND = {
+			has_variable = dayne_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Dayne
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_starfall } }
+		}
+		AND = {
+			has_variable = dustin_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Dustin
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_barrowton } }
+		}
+		AND = {
+			has_variable = florent_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Florent
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_brightwater } }
+		}
+		AND = {
+			has_variable = frey_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Frey
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_the_twins } }
+		}
+		AND = {
+			has_variable = harlaw_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Harlaw
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_ten_towers } }
+		}
+		AND = {
+			has_variable = hightower_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Hightower
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_oldtown } }
+		}
+		AND = {
+			has_variable = manderly_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Manderly
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_white_harbor } }
+		}
+		AND = {
+			has_variable = redwyne_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Redwyne
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_wynegarde } }
+		}
+		AND = {
+			has_variable = reed_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Reed
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_greywater_watch } }
+		}
+		AND = {
+			has_variable = royce_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Royce
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_runestone } }
+		}
+		AND = {
+			has_variable = tarly_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Tarly
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_horn_hill } }
+		}
+		AND = {
+			has_variable = tarth_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Tarth
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_evenfall } }
+		}
+		AND = {
+			has_variable = umber_crown_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Umber
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_last_hearth } }
+		}
+		AND = {
+			has_variable = crown_of_westerling_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Westerling
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_the_crag } }
+		}
+		AND = {
+			has_variable = crown_of_bear_island_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Mormont
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_mormont } }
+		}
+		AND = {
+			has_variable = crown_of_hearts_home_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Corbray
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_hearts_home } }
+		}
+		AND = {
+			has_variable = crown_of_darklyn_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Darklyn
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_duskendale } }
+		}
+		AND = {
+			has_variable = crown_of_dondarrion_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Dondarrion
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_blackhaven } }
+		}
+		AND = {
+			has_variable = crown_of_hellholt_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Uller
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_hellholt } }
+		}
+		AND = {
+			has_variable = crown_of_castamere_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Reyne
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_castamere } }
+		}
+		AND = {
+			has_variable = crown_of_deep_den_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Lydden
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_deep_den } }
+		}
+		AND = {
+			has_variable = crown_of_the_banefort_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Banefort
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_banefort } }
+		}
+		AND = {
+			has_variable = crown_of_crakehall_artifact
+			$HOUSE$.house_dynasty ?= dynasty:dynn_Crakehall
+			$SEAT$ = { dsf_is_historical_crown_seat_trigger = { COUNTY = title:c_crakehall } }
+		}
+	}
+}
+
+# Title scope.
+dsf_is_historical_crown_seat_trigger = {
+	OR = {
+		this = $COUNTY$
+		title_capital_county ?= $COUNTY$
+	}
+}
+
+# Artifact scope. The caller verifies title succession and uninterrupted
+# ownership. A trophy in a stranger's estate does not imply a family bequest.
+dsf_heirloom_matches_seat_trigger = {
+	dsf_is_estate_heirloom_trigger = yes
+	trigger_if = {
+		limit = { has_variable = artifact_succession_title }
+		var:artifact_succession_title = $SEAT$
+	}
+	OR = {
+		AND = {
+			exists = var:banner_house
+			var:banner_house = $HOUSE$
+			$DECEASED$.house ?= $HOUSE$
+		}
+		AND = {
+			exists = var:banner_dynasty
+			var:banner_dynasty = $HOUSE$.house_dynasty
+			$DECEASED$.dynasty ?= var:banner_dynasty
+		}
+		AND = {
+			dsf_is_inheritable_house_weapon_trigger = yes
+			var:traditional_house_owner = $HOUSE$
+			$DECEASED$.house ?= $HOUSE$
+			NOT = { $DECEASED$ = character:Targaryen_95 }
+		}
+		AND = {
+			artifact_type = helmet
+			OR = {
+				AND = {
+					$SEAT$ = title:h_the_iron_throne
+					dsf_is_throne_crown_trigger = yes
+				}
+				AND = {
+					$DECEASED$.dynasty ?= $HOUSE$.house_dynasty
+					dsf_regional_crown_matches_seat_trigger = { HOUSE = $HOUSE$ SEAT = $SEAT$ }
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,103 @@
+﻿# House scope throughout. Merge simultaneous transfers in the same house.
+# The short expiry prevents a cancelled callback from leaving a permanent lock.
+dsf_dhh_queue_house_effect = {
+	if = {
+		limit = {
+			dsf_dhh_enabled_trigger = yes
+			NOT = { has_variable = dsf_dhh_review_pending }
+			any_house_member = { dsf_dhh_landed_member_trigger = yes }
+		}
+		set_variable = { name = dsf_dhh_review_pending value = yes days = 5 }
+		save_scope_as = dsf_dhh_queued_house
+		trigger_event = { on_action = dsf_dhh_review_pending_house days = 1 }
+	}
+}
+
+# The caller supplies either the confirmed seat heir or the sitting head.
+# Select a single winner before changing the office, even when CK3 has
+# assigned an interim head. This effect only saves a temporary character.
+dsf_dhh_select_head_effect = {
+	save_temporary_scope_value_as = { name = dsf_dhh_top_rank value = dsf_dhh_highest_rank }
+	if = {
+		limit = {
+			$BASELINE$.house ?= this
+			$BASELINE$ ?= { dsf_dhh_landed_member_trigger = yes }
+			OR = {
+				scope:dsf_dhh_top_rank < tier_hegemony
+				$BASELINE$.dsf_dhh_landed_rank = tier_hegemony
+			}
+		}
+		$BASELINE$ = { save_temporary_scope_as = dsf_dhh_choice }
+	}
+	else = {
+		# No eligible incumbent. Start with the strongest at the top rank.
+		ordered_house_member = {
+			limit = {
+				dsf_dhh_landed_member_trigger = yes
+				dsf_dhh_landed_rank = scope:dsf_dhh_top_rank
+			}
+			order_by = max_military_strength
+			max = 1
+			check_range_bounds = no
+			save_temporary_scope_as = dsf_dhh_choice
+		}
+	}
+
+	# Apply the same challenge rule to a provisional successor before
+	# making any change. Never install two heads in the same review.
+	if = {
+		limit = { exists = scope:dsf_dhh_choice }
+		ordered_house_member = {
+			limit = {
+				dsf_dhh_landed_member_trigger = yes
+				trigger_if = {
+					limit = { scope:dsf_dhh_top_rank = tier_hegemony }
+					dsf_dhh_landed_rank = tier_hegemony
+				}
+			}
+			order_by = max_military_strength
+			max = 1
+			check_range_bounds = no
+			if = {
+				limit = {
+					max_military_strength > scope:dsf_dhh_choice.max_military_strength
+					max_military_strength >= scope:dsf_dhh_choice.dsf_dhh_required_strength
+				}
+				save_temporary_scope_as = dsf_dhh_choice
+			}
+		}
+	}
+}
+
+# The ONLY House Head write in DSF. No grant, nomination or title change.
+# Apply the family-title veto to DSF's original appointment as well.
+dsf_dhh_install_head_effect = {
+	if = {
+		limit = {
+			scope:dsf_dhh_choice.house ?= this
+			scope:dsf_dhh_choice ?= { is_alive = yes }
+			NOT = { house_head ?= scope:dsf_dhh_choice }
+			dsf_dhh_family_title_locked_trigger = no
+			trigger_if = {
+				limit = { dsf_dhh_enabled_trigger = yes }
+				dsf_dhh_disputed_trigger = no
+			}
+		}
+		set_house_head = scope:dsf_dhh_choice
+	}
+}
+
+# Normal review after changes of office, power, borders, or government.
+dsf_dhh_review_house_effect = {
+	if = {
+		limit = {
+			dsf_dhh_enabled_trigger = yes
+			any_house_member = { dsf_dhh_can_displace_head_trigger = yes }
+		}
+		dsf_dhh_select_head_effect = { BASELINE = house_head }
+		if = {
+			limit = { scope:dsf_dhh_choice ?= { dsf_dhh_landed_member_trigger = yes } }
+			dsf_dhh_install_head_effect = yes
+		}
+	}
+}

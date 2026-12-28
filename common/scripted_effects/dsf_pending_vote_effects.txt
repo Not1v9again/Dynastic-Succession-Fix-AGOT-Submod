@@ -1,0 +1,271 @@
+﻿# Character scope. Both routes use the election score and keep the first tie.
+dsf_score_pending_candidate_effect = {
+	save_temporary_scope_as = candidate
+	save_temporary_scope_value_as = { name = dsf_current_score value = dsf_continuity_score }
+	if = {
+		limit = { scope:dsf_current_score > scope:dsf_leading_score }
+		save_temporary_scope_value_as = { name = dsf_leading_score value = scope:dsf_current_score }
+		save_temporary_scope_as = dsf_title_winner
+	}
+}
+
+# Title scope. An existing election always uses its native pool, even if empty.
+# Before activation, mirror its family, claimant and last-resort house sources.
+dsf_rank_pending_title_effect = {
+	save_temporary_scope_value_as = { name = dsf_leading_score value = -1 }
+	if = {
+		limit = { has_title_law = dsf_divided_dynastic_succession_law }
+		every_election_candidate = {
+			limit = { dsf_eligible_divided_candidate_trigger = yes }
+			dsf_score_pending_candidate_effect = yes
+		}
+	}
+	else = {
+		scope:holder = {
+			every_close_or_extended_family_member = {
+				limit = { dsf_eligible_divided_candidate_trigger = yes }
+				dsf_score_pending_candidate_effect = yes
+			}
+		}
+		every_claimant = {
+			limit = {
+				NOT = { is_close_or_extended_family_of = scope:holder }
+				dsf_eligible_divided_candidate_trigger = yes
+			}
+			dsf_score_pending_candidate_effect = yes
+		}
+		if = {
+			limit = { scope:dsf_leading_score < 0 }
+			scope:holder.house = {
+				every_house_member = {
+					limit = {
+						NOT = { is_close_or_extended_family_of = scope:holder }
+						NOT = { has_claim_on = scope:title }
+						dsf_eligible_divided_candidate_trigger = yes
+					}
+					dsf_score_pending_candidate_effect = yes
+				}
+			}
+		}
+	}
+	# The score resets on every title. An empty list cannot reuse a prior winner.
+	if = {
+		limit = { scope:dsf_leading_score >= 0 exists = scope:dsf_title_winner }
+		debug_log = "DSF pending vote - found an eligible AI successor"
+		add_to_temporary_list = dsf_pending_titles
+		scope:dsf_title_winner = {
+			if = {
+				limit = { NOT = { is_in_list = dsf_pending_winners } }
+				add_to_temporary_list = dsf_pending_winners
+			}
+		}
+	}
+}
+
+# Character scope, dying holder. Designating a non-child must never close
+# an heir loop. Walk only the proposed heir's reachable succession links.
+# Fail closed on a return to the holder or if the walk exceeds its budget.
+dsf_check_pending_heir_chain_effect = {
+	scope:dsf_pending_heir = { add_to_temporary_list = dsf_successors }
+	while = {
+		limit = {
+			NOT = { is_in_list = dsf_successors }
+			NOT = { any_in_list = { list = dsf_examined count >= 32 } }
+			any_in_list = { list = dsf_successors NOT = { is_in_list = dsf_examined } }
+		}
+		every_in_list = {
+			list = dsf_successors
+			limit = { NOT = { is_in_list = dsf_examined } }
+			add_to_temporary_list = dsf_examined
+			primary_heir ?= {
+				if = {
+					limit = { NOR = { is_in_list = dsf_successors is_in_list = dsf_next_heirs } }
+					add_to_temporary_list = dsf_next_heirs
+				}
+			}
+			designated_heir ?= {
+				if = {
+					limit = { NOR = { is_in_list = dsf_successors is_in_list = dsf_next_heirs } }
+					add_to_temporary_list = dsf_next_heirs
+				}
+			}
+		}
+		every_in_list = {
+			list = dsf_next_heirs
+			limit = { NOT = { is_in_list = dsf_successors } }
+			add_to_temporary_list = dsf_successors
+		}
+	}
+}
+
+# Only a dying AI with one safe recipient reaches this effect. Let CK3
+# handle the actual inheritance, including the capital barony and liege.
+dsf_apply_pending_heir_effect = {
+	if = {
+		limit = { NOT = { exists = designated_heir } }
+		set_designated_heir_unsafe = scope:dsf_pending_heir
+		save_temporary_scope_as = dsf_installed_designation
+	}
+	scriptedtests_recalculate_succession = yes
+
+	# Prefer leaving the election in place. If the empty ballot still masks
+	# the designation, release only the affected, still unvoted titles.
+	every_in_list = {
+		list = dsf_pending_titles
+		limit = {
+			NOT = { current_heir ?= scope:dsf_pending_heir }
+			has_title_law = dsf_divided_dynastic_succession_law
+			dsf_no_recorded_vote_trigger = yes
+		}
+		add_to_temporary_list = dsf_released_titles
+		remove_title_law = dsf_divided_dynastic_succession_law
+	}
+	if = {
+		limit = { any_in_list = { list = dsf_released_titles always = yes } }
+		debug_log = "DSF pending vote - recalculating without the unvoted law"
+		scriptedtests_recalculate_succession = yes
+	}
+
+	# Require agreement on every seat before accepting the change.
+	if = {
+		limit = {
+			primary_heir ?= scope:dsf_pending_heir
+			NOT = {
+				any_held_title = {
+					tier > tier_barony
+					NOT = { current_heir ?= scope:dsf_pending_heir }
+				}
+			}
+		}
+		debug_log = "DSF pending vote - primary and title heirs agree"
+		every_in_list = {
+			list = dsf_pending_titles
+			limit = {
+				OR = {
+					is_in_list = dsf_released_titles
+					exists = scope:dsf_early_shared_heir
+				}
+			}
+			if = {
+				limit = { exists = scope:dsf_early_shared_heir }
+				set_variable = { name = dsf_preserved_house value = root.house days = 1 }
+			}
+			# Preserve the existing inheritance and estate checks only for
+			# this exact predecessor, successor and title during this death.
+			set_variable = { name = dsf_emergency_predecessor value = root days = 1 }
+			set_variable = { name = dsf_emergency_successor value = scope:dsf_pending_heir days = 1 }
+		}
+	}
+	else = {
+		debug_log = "DSF pending vote - inconsistent heirs, restoring original succession"
+		# Undo only what this invocation changed. Never clear a prior designation.
+		if = {
+			limit = {
+				exists = scope:dsf_installed_designation
+				designated_heir ?= scope:dsf_pending_heir
+			}
+			clear_designated_heir = yes
+		}
+		every_in_list = {
+			list = dsf_released_titles
+			add_title_law = dsf_divided_dynastic_succession_law
+		}
+		scriptedtests_recalculate_succession = yes
+	}
+}
+
+# Recheck after recalculation. A new election might not have a candidate
+# list until after the death. Score the ordinary seats without adding a law.
+dsf_rank_early_inheritance_effect = {
+	primary_heir ?= { save_temporary_scope_as = dsf_early_shared_heir }
+	scriptedtests_recalculate_succession = yes
+	if = {
+		limit = {
+			exists = scope:dsf_early_shared_heir
+			primary_heir ?= scope:dsf_early_shared_heir
+			dsf_recent_shared_heir_trigger = yes
+		}
+		debug_log = "DSF early death - confirmed recent shared heir"
+		every_held_title = {
+			limit = { dsf_is_family_seat_title_trigger = yes }
+			save_temporary_scope_as = title
+			dsf_snapshot_ordinary_title_heirs_effect = yes
+			if = {
+				limit = { var:dsf_ordinary_heir_001 ?= scope:dsf_early_shared_heir }
+				set_variable = { name = dsf_preserved_house value = root.house }
+				set_variable = { name = dsf_reserved_superior_branch value = scope:dsf_early_shared_heir }
+				dsf_rank_pending_title_effect = yes
+				remove_variable = dsf_reserved_superior_branch
+				remove_variable = dsf_preserved_house
+			}
+			dsf_clear_title_heir_snapshot_effect = yes
+		}
+		# The ordinary snapshot also creates a watch list on the holder.
+		clear_variable_list = dsf_watched_succession_characters
+	}
+}
+
+# Keep the election's named contexts local to this on-action. The AI voter
+# and holder are the same person. No global scanning or scheduled retries.
+dsf_resolve_pending_ai_vote_effect = {
+	save_temporary_scope_as = holder
+	if = {
+		limit = {
+			NOT = { any_held_title = { has_title_law = dsf_divided_dynastic_succession_law } }
+		}
+		dsf_rank_early_inheritance_effect = yes
+	}
+	else = {
+		every_held_title = {
+			limit = {
+				tier > tier_barony
+				is_noble_family_title = no
+				is_landless_type_title = no
+				has_title_law = dsf_divided_dynastic_succession_law
+				var:dsf_preserved_house ?= root.house
+				exists = var:dsf_reserved_superior_heir
+				exists = var:dsf_reserved_superior_branch
+				dsf_no_recorded_vote_trigger = yes
+			}
+			save_temporary_scope_as = title
+			dsf_rank_pending_title_effect = yes
+		}
+	}
+
+	if = {
+		limit = { any_in_list = { list = dsf_pending_winners count = 1 } }
+		every_in_list = {
+			list = dsf_pending_winners
+			save_temporary_scope_as = dsf_pending_heir
+		}
+		if = {
+			limit = {
+				exists = scope:dsf_pending_heir
+				OR = {
+					NOT = { exists = designated_heir }
+					designated_heir ?= scope:dsf_pending_heir
+				}
+				# A designation belongs to a ruler. Any other outcome vetoes it.
+				NOT = {
+					any_held_title = {
+						tier > tier_barony
+						NOT = { is_in_list = dsf_pending_titles }
+						NOT = { current_heir ?= scope:dsf_pending_heir }
+					}
+				}
+				any_in_list = {
+					list = dsf_pending_titles
+					NOT = { current_heir ?= scope:dsf_pending_heir }
+				}
+			}
+			dsf_check_pending_heir_chain_effect = yes
+			if = {
+				limit = {
+					NOT = { is_in_list = dsf_successors }
+					NOT = { any_in_list = { list = dsf_successors NOT = { is_in_list = dsf_examined } } }
+				}
+				dsf_apply_pending_heir_effect = yes
+			}
+		}
+	}
+}

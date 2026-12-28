@@ -1,0 +1,715 @@
+﻿# Both callers provide the same character scopes (holder and candidate)
+# and the same landed title (title). The player bonuses stay in the election.
+# All ranks come from the title, never from a cached score on the candidate.
+dsf_continuity_score = {
+	# First take the best surviving branch, then prefer the ordinary
+	# occupant of a tied rank. All 64 tie bonuses fit in one rank step.
+	value = 0
+	if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_001 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_001 } }
+			}
+		}
+		add = 64000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_002 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_002 } }
+			}
+		}
+		add = 63000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_003 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_003 } }
+			}
+		}
+		add = 62000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_004 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_004 } }
+			}
+		}
+		add = 61000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_005 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_005 } }
+			}
+		}
+		add = 60000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_006 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_006 } }
+			}
+		}
+		add = 59000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_007 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_007 } }
+			}
+		}
+		add = 58000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_008 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_008 } }
+			}
+		}
+		add = 57000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_009 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_009 } }
+			}
+		}
+		add = 56000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_010 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_010 } }
+			}
+		}
+		add = 55000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_011 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_011 } }
+			}
+		}
+		add = 54000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_012 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_012 } }
+			}
+		}
+		add = 53000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_013 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_013 } }
+			}
+		}
+		add = 52000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_014 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_014 } }
+			}
+		}
+		add = 51000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_015 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_015 } }
+			}
+		}
+		add = 50000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_016 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_016 } }
+			}
+		}
+		add = 49000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_017 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_017 } }
+			}
+		}
+		add = 48000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_018 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_018 } }
+			}
+		}
+		add = 47000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_019 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_019 } }
+			}
+		}
+		add = 46000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_020 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_020 } }
+			}
+		}
+		add = 45000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_021 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_021 } }
+			}
+		}
+		add = 44000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_022 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_022 } }
+			}
+		}
+		add = 43000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_023 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_023 } }
+			}
+		}
+		add = 42000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_024 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_024 } }
+			}
+		}
+		add = 41000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_025 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_025 } }
+			}
+		}
+		add = 40000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_026 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_026 } }
+			}
+		}
+		add = 39000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_027 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_027 } }
+			}
+		}
+		add = 38000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_028 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_028 } }
+			}
+		}
+		add = 37000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_029 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_029 } }
+			}
+		}
+		add = 36000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_030 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_030 } }
+			}
+		}
+		add = 35000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_031 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_031 } }
+			}
+		}
+		add = 34000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_032 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_032 } }
+			}
+		}
+		add = 33000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_033 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_033 } }
+			}
+		}
+		add = 32000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_034 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_034 } }
+			}
+		}
+		add = 31000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_035 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_035 } }
+			}
+		}
+		add = 30000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_036 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_036 } }
+			}
+		}
+		add = 29000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_037 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_037 } }
+			}
+		}
+		add = 28000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_038 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_038 } }
+			}
+		}
+		add = 27000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_039 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_039 } }
+			}
+		}
+		add = 26000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_040 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_040 } }
+			}
+		}
+		add = 25000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_041 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_041 } }
+			}
+		}
+		add = 24000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_042 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_042 } }
+			}
+		}
+		add = 23000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_043 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_043 } }
+			}
+		}
+		add = 22000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_044 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_044 } }
+			}
+		}
+		add = 21000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_045 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_045 } }
+			}
+		}
+		add = 20000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_046 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_046 } }
+			}
+		}
+		add = 19000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_047 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_047 } }
+			}
+		}
+		add = 18000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_048 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_048 } }
+			}
+		}
+		add = 17000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_049 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_049 } }
+			}
+		}
+		add = 16000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_050 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_050 } }
+			}
+		}
+		add = 15000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_051 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_051 } }
+			}
+		}
+		add = 14000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_052 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_052 } }
+			}
+		}
+		add = 13000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_053 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_053 } }
+			}
+		}
+		add = 12000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_054 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_054 } }
+			}
+		}
+		add = 11000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_055 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_055 } }
+			}
+		}
+		add = 10000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_056 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_056 } }
+			}
+		}
+		add = 9000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_057 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_057 } }
+			}
+		}
+		add = 8000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_058 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_058 } }
+			}
+		}
+		add = 7000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_059 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_059 } }
+			}
+		}
+		add = 6000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_060 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_060 } }
+			}
+		}
+		add = 5000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_061 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_061 } }
+			}
+		}
+		add = 4000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_062 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_062 } }
+			}
+		}
+		add = 3000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_063 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_063 } }
+			}
+		}
+		add = 2000000
+	}
+	else_if = {
+		limit = {
+			OR = {
+				scope:title.var:dsf_ordinary_heir_064 ?= scope:candidate
+				scope:candidate = { dsf_has_preserved_rank_trigger = { RANK_LIST = dsf_social_heir_rank_064 } }
+			}
+		}
+		add = 1000000
+	}
+
+	# Lower-order tie-breaker, never a second branch bonus.
+	if = { limit = { scope:title.var:dsf_ordinary_heir_001 ?= scope:candidate } add = 640000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_002 ?= scope:candidate } add = 630000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_003 ?= scope:candidate } add = 620000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_004 ?= scope:candidate } add = 610000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_005 ?= scope:candidate } add = 600000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_006 ?= scope:candidate } add = 590000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_007 ?= scope:candidate } add = 580000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_008 ?= scope:candidate } add = 570000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_009 ?= scope:candidate } add = 560000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_010 ?= scope:candidate } add = 550000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_011 ?= scope:candidate } add = 540000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_012 ?= scope:candidate } add = 530000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_013 ?= scope:candidate } add = 520000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_014 ?= scope:candidate } add = 510000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_015 ?= scope:candidate } add = 500000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_016 ?= scope:candidate } add = 490000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_017 ?= scope:candidate } add = 480000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_018 ?= scope:candidate } add = 470000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_019 ?= scope:candidate } add = 460000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_020 ?= scope:candidate } add = 450000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_021 ?= scope:candidate } add = 440000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_022 ?= scope:candidate } add = 430000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_023 ?= scope:candidate } add = 420000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_024 ?= scope:candidate } add = 410000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_025 ?= scope:candidate } add = 400000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_026 ?= scope:candidate } add = 390000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_027 ?= scope:candidate } add = 380000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_028 ?= scope:candidate } add = 370000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_029 ?= scope:candidate } add = 360000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_030 ?= scope:candidate } add = 350000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_031 ?= scope:candidate } add = 340000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_032 ?= scope:candidate } add = 330000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_033 ?= scope:candidate } add = 320000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_034 ?= scope:candidate } add = 310000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_035 ?= scope:candidate } add = 300000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_036 ?= scope:candidate } add = 290000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_037 ?= scope:candidate } add = 280000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_038 ?= scope:candidate } add = 270000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_039 ?= scope:candidate } add = 260000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_040 ?= scope:candidate } add = 250000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_041 ?= scope:candidate } add = 240000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_042 ?= scope:candidate } add = 230000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_043 ?= scope:candidate } add = 220000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_044 ?= scope:candidate } add = 210000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_045 ?= scope:candidate } add = 200000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_046 ?= scope:candidate } add = 190000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_047 ?= scope:candidate } add = 180000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_048 ?= scope:candidate } add = 170000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_049 ?= scope:candidate } add = 160000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_050 ?= scope:candidate } add = 150000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_051 ?= scope:candidate } add = 140000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_052 ?= scope:candidate } add = 130000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_053 ?= scope:candidate } add = 120000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_054 ?= scope:candidate } add = 110000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_055 ?= scope:candidate } add = 100000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_056 ?= scope:candidate } add = 90000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_057 ?= scope:candidate } add = 80000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_058 ?= scope:candidate } add = 70000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_059 ?= scope:candidate } add = 60000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_060 ?= scope:candidate } add = 50000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_061 ?= scope:candidate } add = 40000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_062 ?= scope:candidate } add = 30000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_063 ?= scope:candidate } add = 20000 }
+	else_if = { limit = { scope:title.var:dsf_ordinary_heir_064 ?= scope:candidate } add = 10000 }
+
+	# Secondary bonuses are additive and together stay below one tie step.
+	if = {
+		limit = {
+			scope:candidate = {
+				OR = {
+					AND = {
+						has_character_flag = dsf_has_social_branch_marker
+						any_in_list = {
+							variable = dsf_social_branch_founders
+							is_child_of = scope:holder
+						}
+					}
+					any_parent = { is_alive = no is_child_of = scope:holder }
+				}
+			}
+		}
+		add = 1100
+	}
+	if = {
+		limit = {
+			scope:candidate = { is_child_of = scope:holder }
+		}
+		add = 1000
+	}
+	if = {
+		limit = {
+			scope:holder = { is_grandparent_of = scope:candidate }
+		}
+		add = 900
+	}
+	if = {
+		limit = {
+			scope:candidate = { is_sibling_of = scope:holder }
+		}
+		add = 800
+	}
+	if = {
+		limit = {
+			scope:candidate = { is_nibling_of = scope:holder }
+		}
+		add = 700
+	}
+	if = {
+		limit = {
+			exists = scope:title.var:dsf_preserved_house
+			scope:candidate = { house ?= scope:title.var:dsf_preserved_house }
+		}
+		add = 50
+	}
+	if = {
+		limit = {
+			scope:holder = { has_realm_law = male_preference_law }
+			scope:candidate = { is_female = no }
+		}
+		add = 100
+	}
+	if = {
+		limit = {
+			scope:holder = { has_realm_law = female_preference_law }
+			scope:candidate = { is_female = yes }
+		}
+		add = 100
+	}
+	add = { value = scope:candidate.age divide = 10 max = 500 }
+}

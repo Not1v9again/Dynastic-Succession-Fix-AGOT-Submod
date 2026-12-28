@@ -1,0 +1,53 @@
+﻿# Called on one dynasty banner from the deceased head's recorded estate.
+dsf_follow_settling_dynasty_banner_effect = {
+	if = {
+		limit = {
+			exists = artifact_owner
+			scope:dsf_headship_heir.dynasty ?= var:banner_dynasty
+		}
+		save_temporary_scope_as = dsf_registered_dynasty_banner
+		if = {
+			limit = { has_variable = dsf_banner_custodian }
+			dsf_end_dynasty_banner_followup_effect = yes
+		}
+
+		var:banner_dynasty.dynast ?= {
+			if = {
+				limit = {
+					is_alive = yes
+					dynasty ?= scope:dsf_registered_dynasty_banner.var:banner_dynasty
+					house.house_head ?= this
+				}
+				save_temporary_scope_as = dsf_banner_native_dynast
+				scope:dsf_registered_dynasty_banner = { dsf_give_banner_to_dynast_effect = yes }
+			}
+		}
+
+		# If CK3 has already recognized the new house head as dynast, the
+		# succession is complete. Otherwise observe its next appointment once.
+		if = {
+			limit = { NOT = { var:banner_dynasty.dynast ?= scope:dsf_headship_heir.house.house_head } }
+			set_variable = { name = dsf_banner_custodian value = artifact_owner days = 365 }
+			var:banner_dynasty = {
+				add_to_variable_list = { name = dsf_pending_dynasty_banners target = scope:dsf_registered_dynasty_banner days = 365 }
+			}
+		}
+	}
+}
+
+dsf_give_banner_to_dynast_effect = {
+	if = {
+		limit = { artifact_owner != scope:dsf_banner_native_dynast }
+		set_owner = {
+			target = scope:dsf_banner_native_dynast
+			history = { type = inherited recipient = scope:dsf_banner_native_dynast }
+		}
+	}
+}
+
+dsf_end_dynasty_banner_followup_effect = {
+	var:banner_dynasty ?= {
+		remove_list_variable = { name = dsf_pending_dynasty_banners target = prev }
+	}
+	remove_variable = dsf_banner_custodian
+}

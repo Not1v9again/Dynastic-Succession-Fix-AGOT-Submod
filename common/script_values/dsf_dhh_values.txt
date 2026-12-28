@@ -1,0 +1,29 @@
+﻿# All comparisons use maximum strength, never current troop counts.
+# Equality qualifies. The separate strict increase check handles two zeroes.
+dsf_dhh_required_strength = {
+	value = max_military_strength
+	multiply = 1.25
+}
+
+# Character. Called only for a living holder of on-map land. A camp,
+# company or Noble Family title does not promote a landed baron to duke.
+dsf_dhh_landed_rank = {
+	value = tier_barony
+	every_held_title = {
+		limit = {
+			is_landless_type_title = no
+			is_noble_family_title = no
+		}
+		# In CK3, min raises the running value to at least this title's tier.
+		min = tier
+	}
+}
+
+# House. Count only eligible rulers, including when searching for a hegemon.
+dsf_dhh_highest_rank = {
+	value = tier_unlanded
+	every_house_member = {
+		limit = { dsf_dhh_landed_member_trigger = yes }
+		min = dsf_dhh_landed_rank
+	}
+}

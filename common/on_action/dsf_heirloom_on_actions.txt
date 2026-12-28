@@ -1,0 +1,50 @@
+﻿# AGOT hands out Valyrian steel in on_death. CK3 also sends ownership
+# notifications for ordinary inheritance and for transfers during title gain.
+on_artifact_changed_owner = {
+	on_actions = { dsf_record_heirloom_recipient }
+}
+
+dsf_record_heirloom_recipient = {
+	trigger = {
+		has_game_rule = agot_dynastic_stability_enabled
+		exists = scope:old_owner
+		exists = scope:owner
+		scope:old_owner != scope:owner
+		OR = {
+			has_variable = dsf_estate_source
+			AND = {
+				scope:old_owner = {
+					OR = {
+						is_alive = no
+						has_character_flag = about_to_die_but_not_dead_yet_flag
+					}
+				}
+				dsf_is_estate_heirloom_trigger = yes
+			}
+		}
+	}
+	effect = {
+		# A second gift, sale, or theft ends the first estate's interest.
+		# Missing the pre-death snapshot is possible when AGOT moves a sword
+		# first. Its dying owner is still identifiable in this on-action.
+		if = {
+			limit = {
+				OR = {
+					var:dsf_estate_source ?= scope:old_owner
+					scope:old_owner = {
+						OR = {
+							is_alive = no
+							has_character_flag = about_to_die_but_not_dead_yet_flag
+						}
+					}
+				}
+			}
+			dsf_record_estate_item_effect = { SOURCE = scope:old_owner }
+			set_variable = { name = dsf_estate_recipient value = scope:owner days = 3 }
+		}
+		else = {
+			remove_variable = dsf_estate_source
+			remove_variable = dsf_estate_recipient
+		}
+	}
+}

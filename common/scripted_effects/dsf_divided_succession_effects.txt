@@ -1,0 +1,3168 @@
+﻿# The caller supplies the original house explicitly so an already-completed
+# adoption can be repaired from the inheritor without guessing their old house.
+dsf_adopt_house_and_line_effect = {
+	$OLD_HOUSE$ ?= { save_temporary_scope_as = dsf_line_old_house }
+	$NEW_HOUSE$ = { save_temporary_scope_as = dsf_line_new_house }
+
+	if = {
+		limit = {
+			exists = scope:dsf_line_old_house
+			scope:dsf_line_old_house != scope:dsf_line_new_house
+		}
+
+		# Discover each generation before changing any house. A person can be
+		# reached through both parents. Only a qualifying route marks them seen.
+		add_to_temporary_list = dsf_line_members
+		while = {
+			limit = {
+				any_in_list = {
+					list = dsf_line_members
+					NOT = { is_in_list = dsf_line_examined }
+				}
+			}
+			every_in_list = {
+				list = dsf_line_members
+				limit = { NOT = { is_in_list = dsf_line_examined } }
+				add_to_temporary_list = dsf_line_examined
+				save_temporary_scope_as = dsf_line_parent
+				every_child = {
+					even_if_dead = yes
+					limit = {
+						exists = house
+						OR = {
+							house = scope:dsf_line_old_house
+							house = scope:dsf_line_new_house
+						}
+						NOR = {
+							is_in_list = dsf_line_members
+							is_in_list = dsf_line_descendants
+						}
+					}
+					save_temporary_scope_as = dsf_line_child
+					if = {
+						limit = {
+							dsf_child_follows_house_parent_trigger = yes
+							# A living established ruler and that ruler's line
+							# retain their own house. Traverse dead intermediates.
+							OR = {
+								is_alive = no
+								house = scope:dsf_line_new_house
+								dsf_can_adopt_seat_house_trigger = { SEAT = $SEAT$ }
+							}
+						}
+						add_to_temporary_list = dsf_line_descendants
+					}
+				}
+			}
+			every_in_list = {
+				list = dsf_line_descendants
+				limit = { NOT = { is_in_list = dsf_line_members } }
+				add_to_temporary_list = dsf_line_members
+			}
+		}
+	}
+
+	if = {
+		limit = { NOT = { house ?= scope:dsf_line_new_house } }
+		set_variable = { name = dsf_headship_adopted_house value = scope:dsf_line_new_house days = 3 }
+		set_house = scope:dsf_line_new_house
+	}
+	every_in_list = {
+		list = dsf_line_descendants
+		limit = {
+			is_alive = yes
+			house = scope:dsf_line_old_house
+		}
+		set_house = scope:dsf_line_new_house
+	}
+}
+
+############################################
+# CLEAR DIVIDED SUCCESSION
+############################################
+
+dsf_clear_one_election_effect = {
+	if = {
+		limit = { has_variable = dsf_emergency_predecessor }
+		remove_variable = dsf_emergency_predecessor
+	}
+	if = {
+		limit = { has_variable = dsf_emergency_successor }
+		remove_variable = dsf_emergency_successor
+	}
+	if = {
+		limit = { has_variable = dsf_empty_election_holder }
+		remove_variable = dsf_empty_election_holder
+	}
+	if = {
+		limit = {
+			has_title_law = dsf_divided_dynastic_succession_law
+		}
+
+		remove_title_law = dsf_divided_dynastic_succession_law
+	}
+
+	if = {
+		limit = {
+			has_variable = dsf_preserved_house
+		}
+
+		remove_variable = dsf_preserved_house
+	}
+
+	if = {
+		limit = {
+			has_variable = dsf_reserved_superior_heir
+		}
+
+		remove_variable = dsf_reserved_superior_heir
+	}
+
+	if = {
+		limit = {
+			has_variable = dsf_reserved_superior_branch
+		}
+
+		remove_variable = dsf_reserved_superior_branch
+	}
+
+	if = {
+		limit = {
+			has_variable = dsf_player_nominee
+		}
+
+		remove_variable = dsf_player_nominee
+	}
+
+	if = {
+		limit = {
+			has_variable = dsf_player_nominator
+		}
+
+		remove_variable = dsf_player_nominator
+	}
+
+	if = {
+		limit = {
+			has_variable = dsf_player_nomination_restore_grace
+		}
+
+		remove_variable = dsf_player_nomination_restore_grace
+	}
+
+	dsf_clear_title_heir_snapshot_effect = yes
+	dsf_clear_title_social_rank_lists_effect = yes
+}
+
+dsf_clear_divided_succession_effect = {
+	dsf_unregister_watcher_effect = yes
+	clear_variable_list = dsf_watched_succession_characters
+	remove_character_flag = dsf_retry_empty_election
+	every_held_title = {
+		limit = { tier > tier_barony }
+		dsf_clear_one_election_effect = yes
+	}
+}
+
+############################################
+# REMEMBER A HUMAN HOLDER'S NOMINATION
+#
+# Current scope is a title whose DSF law is
+# about to be removed for ordinary-succession
+# calculation. Removing an elective law also
+# erases its nomination data, so preserve the
+# human holder's current choice on the title.
+############################################
+
+dsf_capture_player_title_nomination_effect = {
+	save_temporary_scope_as = dsf_player_vote_title
+
+	holder = {
+		save_temporary_scope_as = dsf_player_voter
+	}
+
+	if = {
+		limit = {
+			has_title_law = dsf_divided_dynastic_succession_law
+			scope:dsf_player_voter = {
+				is_ai = no
+			}
+		}
+
+		every_election_candidate = {
+			limit = {
+				dsf_valid_divided_election_candidate_trigger = yes
+				has_election_vote_of = {
+					who = scope:dsf_player_voter
+					title = scope:dsf_player_vote_title
+				}
+			}
+
+			save_temporary_scope_as = dsf_found_player_nominee
+
+			scope:dsf_player_vote_title = {
+				set_variable = {
+					name = dsf_player_nominee
+					value = scope:dsf_found_player_nominee
+				}
+
+				set_variable = {
+					name = dsf_player_nominator
+					value = scope:dsf_player_voter
+				}
+			}
+		}
+
+		# After the first rebuild the proxy, rather than
+		# the player, carries the vote. Renew this grace
+		# from the stored title choice on every refresh.
+		if = {
+			limit = {
+				dsf_has_current_player_nomination_trigger = yes
+			}
+
+			set_variable = {
+				name = dsf_player_nomination_restore_grace
+				value = yes
+				days = 3
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			has_title_law = dsf_divided_dynastic_succession_law
+			scope:dsf_player_voter = {
+				is_ai = yes
+			}
+		}
+
+		# A title that is no longer player-held
+		# must immediately return to untouched AI
+		# scoring, even before the normal clear path.
+		if = {
+			limit = {
+				has_variable = dsf_player_nominee
+			}
+
+			remove_variable = dsf_player_nominee
+		}
+
+		if = {
+			limit = {
+				has_variable = dsf_player_nominator
+			}
+
+			remove_variable = dsf_player_nominator
+		}
+
+		if = {
+			limit = {
+				has_variable = dsf_player_nomination_restore_grace
+			}
+
+			remove_variable = dsf_player_nomination_restore_grace
+		}
+	}
+}
+
+# Keep each title's gender law and the holder's realm law intact.
+# The shared election filter enforces the applicable strict restriction.
+
+dsf_clear_title_heir_snapshot_effect = {
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_001 }
+		remove_variable = dsf_ordinary_heir_001
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_002 }
+		remove_variable = dsf_ordinary_heir_002
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_003 }
+		remove_variable = dsf_ordinary_heir_003
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_004 }
+		remove_variable = dsf_ordinary_heir_004
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_005 }
+		remove_variable = dsf_ordinary_heir_005
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_006 }
+		remove_variable = dsf_ordinary_heir_006
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_007 }
+		remove_variable = dsf_ordinary_heir_007
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_008 }
+		remove_variable = dsf_ordinary_heir_008
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_009 }
+		remove_variable = dsf_ordinary_heir_009
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_010 }
+		remove_variable = dsf_ordinary_heir_010
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_011 }
+		remove_variable = dsf_ordinary_heir_011
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_012 }
+		remove_variable = dsf_ordinary_heir_012
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_013 }
+		remove_variable = dsf_ordinary_heir_013
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_014 }
+		remove_variable = dsf_ordinary_heir_014
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_015 }
+		remove_variable = dsf_ordinary_heir_015
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_016 }
+		remove_variable = dsf_ordinary_heir_016
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_017 }
+		remove_variable = dsf_ordinary_heir_017
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_018 }
+		remove_variable = dsf_ordinary_heir_018
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_019 }
+		remove_variable = dsf_ordinary_heir_019
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_020 }
+		remove_variable = dsf_ordinary_heir_020
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_021 }
+		remove_variable = dsf_ordinary_heir_021
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_022 }
+		remove_variable = dsf_ordinary_heir_022
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_023 }
+		remove_variable = dsf_ordinary_heir_023
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_024 }
+		remove_variable = dsf_ordinary_heir_024
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_025 }
+		remove_variable = dsf_ordinary_heir_025
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_026 }
+		remove_variable = dsf_ordinary_heir_026
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_027 }
+		remove_variable = dsf_ordinary_heir_027
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_028 }
+		remove_variable = dsf_ordinary_heir_028
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_029 }
+		remove_variable = dsf_ordinary_heir_029
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_030 }
+		remove_variable = dsf_ordinary_heir_030
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_031 }
+		remove_variable = dsf_ordinary_heir_031
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_032 }
+		remove_variable = dsf_ordinary_heir_032
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_033 }
+		remove_variable = dsf_ordinary_heir_033
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_034 }
+		remove_variable = dsf_ordinary_heir_034
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_035 }
+		remove_variable = dsf_ordinary_heir_035
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_036 }
+		remove_variable = dsf_ordinary_heir_036
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_037 }
+		remove_variable = dsf_ordinary_heir_037
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_038 }
+		remove_variable = dsf_ordinary_heir_038
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_039 }
+		remove_variable = dsf_ordinary_heir_039
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_040 }
+		remove_variable = dsf_ordinary_heir_040
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_041 }
+		remove_variable = dsf_ordinary_heir_041
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_042 }
+		remove_variable = dsf_ordinary_heir_042
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_043 }
+		remove_variable = dsf_ordinary_heir_043
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_044 }
+		remove_variable = dsf_ordinary_heir_044
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_045 }
+		remove_variable = dsf_ordinary_heir_045
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_046 }
+		remove_variable = dsf_ordinary_heir_046
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_047 }
+		remove_variable = dsf_ordinary_heir_047
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_048 }
+		remove_variable = dsf_ordinary_heir_048
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_049 }
+		remove_variable = dsf_ordinary_heir_049
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_050 }
+		remove_variable = dsf_ordinary_heir_050
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_051 }
+		remove_variable = dsf_ordinary_heir_051
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_052 }
+		remove_variable = dsf_ordinary_heir_052
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_053 }
+		remove_variable = dsf_ordinary_heir_053
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_054 }
+		remove_variable = dsf_ordinary_heir_054
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_055 }
+		remove_variable = dsf_ordinary_heir_055
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_056 }
+		remove_variable = dsf_ordinary_heir_056
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_057 }
+		remove_variable = dsf_ordinary_heir_057
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_058 }
+		remove_variable = dsf_ordinary_heir_058
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_059 }
+		remove_variable = dsf_ordinary_heir_059
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_060 }
+		remove_variable = dsf_ordinary_heir_060
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_061 }
+		remove_variable = dsf_ordinary_heir_061
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_062 }
+		remove_variable = dsf_ordinary_heir_062
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_063 }
+		remove_variable = dsf_ordinary_heir_063
+	}
+
+	if = {
+		limit = { has_variable = dsf_ordinary_heir_064 }
+		remove_variable = dsf_ordinary_heir_064
+	}
+}
+
+dsf_clear_title_social_rank_lists_effect = {
+	clear_variable_list = dsf_social_heir_rank_001
+	clear_variable_list = dsf_social_heir_rank_002
+	clear_variable_list = dsf_social_heir_rank_003
+	clear_variable_list = dsf_social_heir_rank_004
+	clear_variable_list = dsf_social_heir_rank_005
+	clear_variable_list = dsf_social_heir_rank_006
+	clear_variable_list = dsf_social_heir_rank_007
+	clear_variable_list = dsf_social_heir_rank_008
+	clear_variable_list = dsf_social_heir_rank_009
+	clear_variable_list = dsf_social_heir_rank_010
+	clear_variable_list = dsf_social_heir_rank_011
+	clear_variable_list = dsf_social_heir_rank_012
+	clear_variable_list = dsf_social_heir_rank_013
+	clear_variable_list = dsf_social_heir_rank_014
+	clear_variable_list = dsf_social_heir_rank_015
+	clear_variable_list = dsf_social_heir_rank_016
+	clear_variable_list = dsf_social_heir_rank_017
+	clear_variable_list = dsf_social_heir_rank_018
+	clear_variable_list = dsf_social_heir_rank_019
+	clear_variable_list = dsf_social_heir_rank_020
+	clear_variable_list = dsf_social_heir_rank_021
+	clear_variable_list = dsf_social_heir_rank_022
+	clear_variable_list = dsf_social_heir_rank_023
+	clear_variable_list = dsf_social_heir_rank_024
+	clear_variable_list = dsf_social_heir_rank_025
+	clear_variable_list = dsf_social_heir_rank_026
+	clear_variable_list = dsf_social_heir_rank_027
+	clear_variable_list = dsf_social_heir_rank_028
+	clear_variable_list = dsf_social_heir_rank_029
+	clear_variable_list = dsf_social_heir_rank_030
+	clear_variable_list = dsf_social_heir_rank_031
+	clear_variable_list = dsf_social_heir_rank_032
+	clear_variable_list = dsf_social_heir_rank_033
+	clear_variable_list = dsf_social_heir_rank_034
+	clear_variable_list = dsf_social_heir_rank_035
+	clear_variable_list = dsf_social_heir_rank_036
+	clear_variable_list = dsf_social_heir_rank_037
+	clear_variable_list = dsf_social_heir_rank_038
+	clear_variable_list = dsf_social_heir_rank_039
+	clear_variable_list = dsf_social_heir_rank_040
+	clear_variable_list = dsf_social_heir_rank_041
+	clear_variable_list = dsf_social_heir_rank_042
+	clear_variable_list = dsf_social_heir_rank_043
+	clear_variable_list = dsf_social_heir_rank_044
+	clear_variable_list = dsf_social_heir_rank_045
+	clear_variable_list = dsf_social_heir_rank_046
+	clear_variable_list = dsf_social_heir_rank_047
+	clear_variable_list = dsf_social_heir_rank_048
+	clear_variable_list = dsf_social_heir_rank_049
+	clear_variable_list = dsf_social_heir_rank_050
+	clear_variable_list = dsf_social_heir_rank_051
+	clear_variable_list = dsf_social_heir_rank_052
+	clear_variable_list = dsf_social_heir_rank_053
+	clear_variable_list = dsf_social_heir_rank_054
+	clear_variable_list = dsf_social_heir_rank_055
+	clear_variable_list = dsf_social_heir_rank_056
+	clear_variable_list = dsf_social_heir_rank_057
+	clear_variable_list = dsf_social_heir_rank_058
+	clear_variable_list = dsf_social_heir_rank_059
+	clear_variable_list = dsf_social_heir_rank_060
+	clear_variable_list = dsf_social_heir_rank_061
+	clear_variable_list = dsf_social_heir_rank_062
+	clear_variable_list = dsf_social_heir_rank_063
+	clear_variable_list = dsf_social_heir_rank_064
+}
+
+dsf_snapshot_ordinary_title_heirs_effect = {
+	save_temporary_scope_as = dsf_snapshot_title
+	dsf_clear_title_heir_snapshot_effect = yes
+
+	holder = {
+		save_temporary_scope_as = dsf_snapshot_holder
+		set_variable = { name = dsf_snapshot_heir_position value = 0 }
+	}
+
+	every_title_heir = {
+		limit = {
+			dsf_valid_ordinary_succession_candidate_trigger = yes
+		}
+
+		save_temporary_scope_as = dsf_snapshot_candidate
+
+		scope:dsf_snapshot_holder = {
+			if = {
+				limit = {
+					NOT = {
+						is_target_in_variable_list = {
+							name = dsf_watched_succession_characters
+							target = scope:dsf_snapshot_candidate
+						}
+					}
+				}
+
+				add_to_variable_list = {
+					name = dsf_watched_succession_characters
+					target = scope:dsf_snapshot_candidate
+				}
+			}
+		}
+
+		scope:dsf_snapshot_holder = {
+			change_variable = { name = dsf_snapshot_heir_position add = 1 }
+		}
+
+		switch = {
+			trigger = scope:dsf_snapshot_holder.var:dsf_snapshot_heir_position
+			1 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_001
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			2 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_002
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			3 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_003
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			4 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_004
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			5 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_005
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			6 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_006
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			7 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_007
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			8 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_008
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			9 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_009
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			10 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_010
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			11 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_011
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			12 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_012
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			13 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_013
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			14 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_014
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			15 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_015
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			16 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_016
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			17 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_017
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			18 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_018
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			19 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_019
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			20 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_020
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			21 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_021
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			22 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_022
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			23 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_023
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			24 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_024
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			25 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_025
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			26 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_026
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			27 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_027
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			28 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_028
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			29 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_029
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			30 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_030
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			31 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_031
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			32 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_032
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			33 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_033
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			34 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_034
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			35 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_035
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			36 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_036
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			37 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_037
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			38 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_038
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			39 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_039
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			40 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_040
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			41 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_041
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			42 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_042
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			43 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_043
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			44 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_044
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			45 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_045
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			46 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_046
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			47 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_047
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			48 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_048
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			49 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_049
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			50 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_050
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			51 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_051
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			52 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_052
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			53 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_053
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			54 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_054
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			55 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_055
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			56 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_056
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			57 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_057
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			58 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_058
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			59 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_059
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			60 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_060
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			61 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_061
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			62 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_062
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			63 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_063
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+			64 = {
+				scope:dsf_snapshot_title = {
+					set_variable = {
+						name = dsf_ordinary_heir_064
+						value = scope:dsf_snapshot_candidate
+					}
+				}
+			}
+
+		}
+	}
+
+	scope:dsf_snapshot_holder = {
+		remove_variable = dsf_snapshot_heir_position
+	}
+}
+
+dsf_preserve_social_branch_rank_effect = {
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_001 }
+				var:dsf_ordinary_heir_001 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_001 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_001
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_002 }
+				var:dsf_ordinary_heir_002 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_002 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_002
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_003 }
+				var:dsf_ordinary_heir_003 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_003 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_003
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_004 }
+				var:dsf_ordinary_heir_004 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_004 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_004
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_005 }
+				var:dsf_ordinary_heir_005 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_005 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_005
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_006 }
+				var:dsf_ordinary_heir_006 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_006 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_006
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_007 }
+				var:dsf_ordinary_heir_007 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_007 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_007
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_008 }
+				var:dsf_ordinary_heir_008 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_008 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_008
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_009 }
+				var:dsf_ordinary_heir_009 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_009 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_009
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_010 }
+				var:dsf_ordinary_heir_010 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_010 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_010
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_011 }
+				var:dsf_ordinary_heir_011 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_011 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_011
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_012 }
+				var:dsf_ordinary_heir_012 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_012 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_012
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_013 }
+				var:dsf_ordinary_heir_013 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_013 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_013
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_014 }
+				var:dsf_ordinary_heir_014 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_014 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_014
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_015 }
+				var:dsf_ordinary_heir_015 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_015 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_015
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_016 }
+				var:dsf_ordinary_heir_016 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_016 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_016
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_017 }
+				var:dsf_ordinary_heir_017 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_017 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_017
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_018 }
+				var:dsf_ordinary_heir_018 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_018 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_018
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_019 }
+				var:dsf_ordinary_heir_019 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_019 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_019
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_020 }
+				var:dsf_ordinary_heir_020 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_020 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_020
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_021 }
+				var:dsf_ordinary_heir_021 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_021 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_021
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_022 }
+				var:dsf_ordinary_heir_022 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_022 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_022
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_023 }
+				var:dsf_ordinary_heir_023 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_023 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_023
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_024 }
+				var:dsf_ordinary_heir_024 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_024 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_024
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_025 }
+				var:dsf_ordinary_heir_025 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_025 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_025
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_026 }
+				var:dsf_ordinary_heir_026 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_026 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_026
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_027 }
+				var:dsf_ordinary_heir_027 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_027 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_027
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_028 }
+				var:dsf_ordinary_heir_028 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_028 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_028
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_029 }
+				var:dsf_ordinary_heir_029 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_029 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_029
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_030 }
+				var:dsf_ordinary_heir_030 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_030 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_030
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_031 }
+				var:dsf_ordinary_heir_031 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_031 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_031
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_032 }
+				var:dsf_ordinary_heir_032 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_032 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_032
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_033 }
+				var:dsf_ordinary_heir_033 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_033 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_033
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_034 }
+				var:dsf_ordinary_heir_034 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_034 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_034
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_035 }
+				var:dsf_ordinary_heir_035 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_035 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_035
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_036 }
+				var:dsf_ordinary_heir_036 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_036 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_036
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_037 }
+				var:dsf_ordinary_heir_037 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_037 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_037
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_038 }
+				var:dsf_ordinary_heir_038 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_038 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_038
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_039 }
+				var:dsf_ordinary_heir_039 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_039 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_039
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_040 }
+				var:dsf_ordinary_heir_040 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_040 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_040
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_041 }
+				var:dsf_ordinary_heir_041 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_041 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_041
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_042 }
+				var:dsf_ordinary_heir_042 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_042 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_042
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_043 }
+				var:dsf_ordinary_heir_043 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_043 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_043
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_044 }
+				var:dsf_ordinary_heir_044 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_044 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_044
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_045 }
+				var:dsf_ordinary_heir_045 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_045 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_045
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_046 }
+				var:dsf_ordinary_heir_046 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_046 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_046
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_047 }
+				var:dsf_ordinary_heir_047 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_047 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_047
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_048 }
+				var:dsf_ordinary_heir_048 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_048 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_048
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_049 }
+				var:dsf_ordinary_heir_049 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_049 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_049
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_050 }
+				var:dsf_ordinary_heir_050 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_050 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_050
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_051 }
+				var:dsf_ordinary_heir_051 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_051 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_051
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_052 }
+				var:dsf_ordinary_heir_052 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_052 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_052
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_053 }
+				var:dsf_ordinary_heir_053 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_053 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_053
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_054 }
+				var:dsf_ordinary_heir_054 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_054 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_054
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_055 }
+				var:dsf_ordinary_heir_055 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_055 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_055
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_056 }
+				var:dsf_ordinary_heir_056 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_056 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_056
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_057 }
+				var:dsf_ordinary_heir_057 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_057 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_057
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_058 }
+				var:dsf_ordinary_heir_058 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_058 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_058
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_059 }
+				var:dsf_ordinary_heir_059 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_059 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_059
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_060 }
+				var:dsf_ordinary_heir_060 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_060 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_060
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_061 }
+				var:dsf_ordinary_heir_061 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_061 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_061
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_062 }
+				var:dsf_ordinary_heir_062 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_062 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_062
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_063 }
+				var:dsf_ordinary_heir_063 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_063 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_063
+			target = root
+		}
+	}
+
+	if = {
+		limit = {
+			trigger_if = {
+				limit = { has_variable = dsf_ordinary_heir_064 }
+				var:dsf_ordinary_heir_064 = root
+			}
+
+			trigger_else = { always = no }
+			NOT = { is_target_in_variable_list = { name = dsf_social_heir_rank_064 target = root } }
+		}
+
+		add_to_variable_list = {
+			name = dsf_social_heir_rank_064
+			target = root
+		}
+	}
+}
+
+dsf_update_divided_succession_effect = {
+	remove_character_flag = dsf_retry_empty_election
+	if = {
+		limit = {
+			government_has_flag = government_is_feudal
+			exists = house
+			exists = primary_title
+			dsf_in_succession_area_trigger = yes
+
+			primary_title = {
+				tier > tier_barony
+
+			}
+		}
+
+			save_scope_as = dsf_lesser_ruler
+
+			# Capture every live player nomination before
+			# law removal can erase it.
+			every_held_title = {
+				limit = {
+					tier > tier_barony
+					is_noble_family_title = no
+					has_title_law = dsf_divided_dynastic_succession_law
+				}
+
+				dsf_capture_player_title_nomination_effect = yes
+			}
+
+		clear_variable_list = dsf_watched_succession_characters
+
+			primary_title = {
+				save_scope_as = dsf_lesser_title
+			}
+
+			####################################
+			# Capture each title's ordinary
+			# succession while DSF is absent.
+			# The law is restored in this same
+			# effect chain. The AI ballot can still lag.
+			####################################
+
+				every_held_title = {
+					limit = {
+						tier > tier_barony
+						is_noble_family_title = no
+				}
+
+				if = {
+					limit = { has_variable = dsf_empty_election_holder }
+					remove_variable = dsf_empty_election_holder
+				}
+				if = {
+					limit = {
+						has_title_law = dsf_divided_dynastic_succession_law
+					}
+
+					remove_title_law = dsf_divided_dynastic_succession_law
+				}
+				}
+
+				####################################
+				# Removing a title law does not
+				# automatically invalidate CK3's
+				# cached succession line inside the
+				# same effect chain. Recalculate now,
+				# before reading every_title_heir.
+				####################################
+
+				scriptedtests_recalculate_succession = yes
+
+				every_held_title = {
+					limit = {
+						tier > tier_barony
+						is_noble_family_title = no
+					}
+
+					dsf_snapshot_ordinary_title_heirs_effect = yes
+				}
+
+				####################################
+			# Remove any calculation result left
+		# from an interrupted update.
+		####################################
+
+		if = {
+			limit = {
+				has_variable = dsf_update_candidate
+			}
+
+			remove_variable = dsf_update_candidate
+		}
+
+		####################################
+		# Always inspect the current ruler's
+		# own first heir, even when the ruler
+		# is also due a superior inheritance.
+		#
+		# Example: Lucerys may be Aemond's
+		# heir to Dragonstone while Baela is
+		# simultaneously Lucerys's heir and
+		# Daemon's heir to the Stepstones.
+		# Lucerys's future inheritance must
+		# not conceal Baela's competing one.
+		####################################
+
+			####################################
+				# Check the first heir from the
+				# freshly captured ordinary line.
+			####################################
+
+			if = {
+				limit = {
+						scope:dsf_lesser_title = {
+							exists = var:dsf_ordinary_heir_001
+						}
+					}
+
+					scope:dsf_lesser_title.var:dsf_ordinary_heir_001 = {
+					save_scope_as = dsf_test_candidate
+
+					if = {
+						limit = {
+							is_alive = yes
+							exists = house
+							dsf_valid_ordinary_succession_candidate_trigger = yes
+
+							################################
+							# Do not interfere when a title
+							# returns to an ancestor.
+							################################
+
+							scope:dsf_lesser_ruler = {
+								NOT = {
+									any_ancestor = {
+										this = scope:dsf_test_candidate
+									}
+								}
+							}
+
+							OR = {
+								################################
+								# Candidate already holds an
+								# external superior title.
+								################################
+
+								any_held_title = {
+									this != scope:dsf_lesser_title
+
+									OR = {
+										tier > scope:dsf_lesser_title.tier
+
+										scope:dsf_lesser_ruler = {
+											any_liege_or_above = {
+												this = scope:dsf_test_candidate
+											}
+										}
+
+										AND = {
+											tier >= scope:dsf_lesser_title.tier
+
+											scope:dsf_test_candidate = {
+												NOT = {
+													house = scope:dsf_lesser_ruler.house
+												}
+											}
+										}
+									}
+								}
+
+								################################
+								# Candidate is primary heir to
+								# an external superior title.
+								################################
+
+								any_heir_title = {
+									this != scope:dsf_lesser_title
+
+
+									holder = {
+										this != scope:dsf_lesser_ruler
+
+										################################
+										# A sibling's title is only a
+										# collateral possibility.
+										################################
+
+										NOT = {
+											is_sibling_of = scope:dsf_test_candidate
+										}
+
+										save_temporary_scope_as = dsf_higher_holder
+									}
+
+									OR = {
+										tier > scope:dsf_lesser_title.tier
+
+										scope:dsf_lesser_ruler = {
+											any_liege_or_above = {
+												this = scope:dsf_higher_holder
+											}
+										}
+
+										AND = {
+											tier >= scope:dsf_lesser_title.tier
+
+											scope:dsf_test_candidate = {
+												NOT = {
+													house = scope:dsf_lesser_ruler.house
+												}
+											}
+										}
+									}
+
+									scope:dsf_test_candidate = {
+										is_primary_heir_of = scope:dsf_higher_holder
+									}
+								}
+
+								################################
+								# Candidate represents a living
+								# parent who is primary heir to
+								# an external superior title.
+								################################
+
+								any_parent = {
+									is_alive = yes
+									this != scope:dsf_lesser_ruler
+
+									save_temporary_scope_as = dsf_candidate_parent
+
+									scope:dsf_test_candidate = {
+										is_primary_heir_of = scope:dsf_candidate_parent
+									}
+
+									any_heir_title = {
+										this != scope:dsf_lesser_title
+
+
+										holder = {
+											this != scope:dsf_lesser_ruler
+											save_temporary_scope_as = dsf_higher_holder
+										}
+
+										OR = {
+											tier > scope:dsf_lesser_title.tier
+
+											scope:dsf_lesser_ruler = {
+												any_liege_or_above = {
+													this = scope:dsf_higher_holder
+												}
+											}
+
+											AND = {
+												tier >= scope:dsf_lesser_title.tier
+
+												scope:dsf_test_candidate = {
+													NOT = {
+														house = scope:dsf_lesser_ruler.house
+													}
+												}
+											}
+										}
+
+										scope:dsf_candidate_parent = {
+											is_primary_heir_of = scope:dsf_higher_holder
+										}
+									}
+								}
+							}
+						}
+
+						scope:dsf_lesser_ruler = {
+							set_variable = {
+								name = dsf_update_candidate
+								value = scope:dsf_test_candidate
+							}
+						}
+					}
+				}
+			}
+
+			####################################
+			# If the stored candidate is no
+			# longer valid, inspect the ruler's
+			# current ordinary primary heir.
+			####################################
+
+			if = {
+				limit = {
+					NOT = {
+						has_variable = dsf_update_candidate
+					}
+
+					exists = primary_heir
+				}
+
+				primary_heir = {
+					save_scope_as = dsf_test_candidate
+
+					if = {
+						limit = {
+							exists = house
+							dsf_valid_ordinary_succession_candidate_trigger = yes
+
+							################################
+							# Do not interfere when a title
+							# returns to an ancestor.
+							################################
+
+							scope:dsf_lesser_ruler = {
+								NOT = {
+									any_ancestor = {
+										this = scope:dsf_test_candidate
+									}
+								}
+							}
+
+							OR = {
+								################################
+								# Candidate already holds an
+								# external superior title.
+								################################
+
+								any_held_title = {
+									this != scope:dsf_lesser_title
+
+									OR = {
+										tier > scope:dsf_lesser_title.tier
+
+										scope:dsf_lesser_ruler = {
+											any_liege_or_above = {
+												this = scope:dsf_test_candidate
+											}
+										}
+
+										AND = {
+											tier >= scope:dsf_lesser_title.tier
+
+											scope:dsf_test_candidate = {
+												NOT = {
+													house = scope:dsf_lesser_ruler.house
+												}
+											}
+										}
+									}
+								}
+
+								################################
+								# Candidate is primary heir to
+								# an external superior title.
+								################################
+
+								any_heir_title = {
+									this != scope:dsf_lesser_title
+
+
+									holder = {
+										this != scope:dsf_lesser_ruler
+
+										################################
+										# Do not reserve someone merely
+										# because they are a sibling's
+										# collateral heir.
+										################################
+
+										NOT = {
+											is_sibling_of = scope:dsf_test_candidate
+										}
+
+										save_temporary_scope_as = dsf_higher_holder
+									}
+
+									OR = {
+										tier > scope:dsf_lesser_title.tier
+
+										scope:dsf_lesser_ruler = {
+											any_liege_or_above = {
+												this = scope:dsf_higher_holder
+											}
+										}
+
+										AND = {
+											tier >= scope:dsf_lesser_title.tier
+
+											scope:dsf_test_candidate = {
+												NOT = {
+													house = scope:dsf_lesser_ruler.house
+												}
+											}
+										}
+									}
+
+									scope:dsf_test_candidate = {
+										is_primary_heir_of = scope:dsf_higher_holder
+									}
+								}
+
+								################################
+								# Candidate represents a living
+								# parent who is primary heir to
+								# an external superior title.
+								################################
+
+								any_parent = {
+									is_alive = yes
+									this != scope:dsf_lesser_ruler
+
+									save_temporary_scope_as = dsf_candidate_parent
+
+									scope:dsf_test_candidate = {
+										is_primary_heir_of = scope:dsf_candidate_parent
+									}
+
+									any_heir_title = {
+										this != scope:dsf_lesser_title
+
+
+										holder = {
+											this != scope:dsf_lesser_ruler
+											save_temporary_scope_as = dsf_higher_holder
+										}
+
+										OR = {
+											tier > scope:dsf_lesser_title.tier
+
+											scope:dsf_lesser_ruler = {
+												any_liege_or_above = {
+													this = scope:dsf_higher_holder
+												}
+											}
+
+											AND = {
+												tier >= scope:dsf_lesser_title.tier
+
+												scope:dsf_test_candidate = {
+													NOT = {
+														house = scope:dsf_lesser_ruler.house
+													}
+												}
+											}
+										}
+
+										scope:dsf_candidate_parent = {
+											is_primary_heir_of = scope:dsf_higher_holder
+										}
+									}
+								}
+							}
+						}
+
+						scope:dsf_lesser_ruler = {
+							set_variable = {
+								name = dsf_update_candidate
+								value = scope:dsf_test_candidate
+							}
+						}
+					}
+				}
+			}
+
+		####################################
+		# A superior heir exists:
+		# apply or retain Dynastic Continuity
+		# on every non-baronial title held by
+		# this ruler.
+		####################################
+
+			if = {
+				limit = {
+					has_variable = dsf_update_candidate
+
+					# A Dragonstone-only holder remains fully
+					# under the appanage's native succession.
+					any_held_title = {
+						tier > tier_barony
+						is_noble_family_title = no
+
+						NOR = {
+							this = title:k_dragonstone
+							this = title:d_dragonstone
+							this = title:c_dragonstone
+						}
+					}
+				}
+
+				every_held_title = {
+					limit = {
+						tier > tier_barony
+						is_noble_family_title = no
+
+						# Dragonstone is an Iron Throne
+						# appanage with its own return and
+						# designation mechanics. A ruler's
+						# other titles may use DSF, but the
+						# appanage itself must remain native.
+						NOR = {
+							this = title:k_dragonstone
+							this = title:d_dragonstone
+							this = title:c_dragonstone
+						}
+					}
+
+				save_scope_as = dsf_title_to_update
+
+				################################
+				# Preserve the founder of the
+				# superior dynastic branch.
+				################################
+
+				if = {
+					limit = {
+						NOT = {
+							has_variable = dsf_reserved_superior_branch
+						}
+					}
+
+					set_variable = {
+						name = dsf_reserved_superior_branch
+						value = scope:dsf_lesser_ruler.var:dsf_update_candidate
+					}
+				}
+
+				else = {
+					var:dsf_reserved_superior_branch = {
+						save_scope_as = dsf_superior_branch_founder
+					}
+
+					if = {
+						limit = {
+							scope:dsf_lesser_ruler.var:dsf_update_candidate = {
+								NOR = {
+									this = scope:dsf_superior_branch_founder
+
+									any_ancestor = {
+										this = scope:dsf_superior_branch_founder
+									}
+								}
+							}
+						}
+
+						set_variable = {
+							name = dsf_reserved_superior_branch
+							value = scope:dsf_lesser_ruler.var:dsf_update_candidate
+						}
+					}
+				}
+
+				set_variable = {
+					name = dsf_preserved_house
+					value = scope:dsf_lesser_ruler.house
+				}
+
+					set_variable = {
+						name = dsf_reserved_superior_heir
+						value = scope:dsf_lesser_ruler.var:dsf_update_candidate
+					}
+
+						if = {
+							limit = {
+								NOT = {
+									has_title_law = dsf_divided_dynastic_succession_law
+								}
+							}
+
+							add_title_law = dsf_divided_dynastic_succession_law
+						}
+
+					}
+			}
+
+		####################################
+		# No superior heir remains:
+		# restore ordinary succession.
+		####################################
+
+		else = {
+			dsf_clear_divided_succession_effect = yes
+		}
+
+		####################################
+		# Force CK3 to rebuild this ruler's
+		# succession immediately after the
+		# law or its reserved branch changes.
+		####################################
+
+		scriptedtests_recalculate_succession = yes
+
+		####################################
+		# Let a player-only next-tick event
+		# touch the newly rebuilt election
+		# after this effect chain commits.
+		####################################
+
+		if = {
+			limit = {
+				is_ai = no
+				any_held_title = {
+					tier > tier_barony
+					is_noble_family_title = no
+					has_title_law = dsf_divided_dynastic_succession_law
+					dsf_has_current_player_nomination_trigger = yes
+				}
+			}
+
+			trigger_event = {
+				id = dsf_divided_succession.0007
+				delayed = yes
+			}
+		}
+
+		####################################
+		# Remove the calculation-only
+		# variable before leaving the ruler.
+		####################################
+
+		if = {
+			limit = {
+				has_variable = dsf_update_candidate
+			}
+
+			remove_variable = dsf_update_candidate
+		}
+	}
+	else = {
+		# DSF belongs to the Iron Throne realm. Clear it after
+		# genuine independence; the realm trigger preserves it
+		# through AGOT's temporary mega-war separation.
+		dsf_clear_divided_succession_effect = yes
+		if = { limit = { is_ruler = yes } scriptedtests_recalculate_succession = yes }
+	}
+}
+
+dsf_review_ruler_and_relatives_effect = {
+	if = {
+		limit = {
+			is_alive = yes
+			is_ruler = yes
+			government_has_flag = government_is_feudal
+		}
+
+		trigger_event = {
+			id = dsf_divided_succession.0001
+			days = 1
+		}
+	}
+
+	every_ancestor = {
+		limit = {
+			is_alive = yes
+			is_ruler = yes
+			government_has_flag = government_is_feudal
+		}
+
+		trigger_event = {
+			id = dsf_divided_succession.0001
+			days = 1
+		}
+
+		every_spouse = {
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+				government_has_flag = government_is_feudal
+			}
+
+			trigger_event = {
+				id = dsf_divided_succession.0001
+				days = 1
+			}
+		}
+	}
+}
+
+dsf_schedule_law_review_effect = {
+	if = {
+		limit = { dsf_needs_law_review_trigger = yes }
+		trigger_event = { id = dsf_divided_succession.0001 days = 1 }
+		trigger_event = { id = dsf_foreign_ancestor_succession.0001 days = 1 }
+	}
+}
+
+# Only create a new unpressed claim. Never replace an existing claim.
+dsf_grant_branch_claim_effect = {
+	if = {
+		limit = {
+			dsf_is_family_claimant_trigger = { FAMILY = scope:dsf_landed_parent.house }
+			NOT = { has_claim_on = scope:dsf_claim_title }
+		}
+		add_unpressed_claim = scope:dsf_claim_title
+	}
+}
+
+# Enumerate the acknowledged children once. Carry dead intermediates
+# through five generations, matching the prior ancestor search. A shared
+# descendant may be reached from both parents and must enter only once.
+dsf_collect_branch_generation_effect = {
+	every_in_list = {
+		list = $FROM_LIST$
+		every_child = {
+			even_if_dead = yes
+			limit = { NOT = { is_in_list = dsf_seen_relatives } }
+			add_to_temporary_list = dsf_seen_relatives
+			add_to_temporary_list = $NEXT_LIST$
+			if = {
+				limit = { is_alive = yes }
+				add_to_temporary_list = dsf_live_relatives
+			}
+		}
+	}
+}
+
+dsf_collect_legal_branch_effect = {
+	every_spouse = {
+		every_child = {
+			even_if_dead = yes
+			limit = {
+				house ?= root.house
+				is_child_of = root
+				NOT = { is_in_list = dsf_seen_relatives }
+			}
+			add_to_temporary_list = dsf_seen_relatives
+			add_to_temporary_list = dsf_legal_children
+			if = {
+				limit = { is_alive = yes }
+				add_to_temporary_list = dsf_live_relatives
+			}
+		}
+	}
+	dsf_collect_branch_generation_effect = { FROM_LIST = dsf_legal_children NEXT_LIST = dsf_branch_gen_1 }
+	dsf_collect_branch_generation_effect = { FROM_LIST = dsf_branch_gen_1 NEXT_LIST = dsf_branch_gen_2 }
+	dsf_collect_branch_generation_effect = { FROM_LIST = dsf_branch_gen_2 NEXT_LIST = dsf_branch_gen_3 }
+	dsf_collect_branch_generation_effect = { FROM_LIST = dsf_branch_gen_3 NEXT_LIST = dsf_branch_gen_4 }
+	dsf_collect_branch_generation_effect = { FROM_LIST = dsf_branch_gen_4 NEXT_LIST = dsf_branch_gen_5 }
+	every_in_list = {
+		list = dsf_live_relatives
+		add_character_flag = dsf_has_social_branch_marker
+		if = {
+			limit = {
+				NOT = { is_target_in_variable_list = { name = dsf_social_branch_founders target = root } }
+			}
+			add_to_variable_list = { name = dsf_social_branch_founders target = root }
+		}
+	}
+}
+
+# Only real rulers are indexed. The restricted every_title_heir scope
+# supplies a target for its ruler's watch list and never owns any state.
+dsf_register_watcher_effect = {
+	if = {
+		limit = {
+			is_alive = yes
+			is_ruler = yes
+			OR = {
+				has_variable_list = dsf_watched_succession_characters
+				any_held_title = { has_title_law = dsf_divided_dynastic_succession_law }
+				has_character_flag = dsf_retry_empty_election
+			}
+			NOT = { is_target_in_global_variable_list = { name = dsf_succession_watchers target = this } }
+		}
+		add_to_global_variable_list = { name = dsf_succession_watchers target = this }
+	}
+}
+
+dsf_unregister_watcher_effect = {
+	if = {
+		limit = { is_target_in_global_variable_list = { name = dsf_succession_watchers target = this } }
+		remove_list_global_variable = { name = dsf_succession_watchers target = this }
+	}
+}
+
+dsf_notify_succession_watchers_effect = {
+	save_temporary_scope_as = dsf_changed_character
+	# Existing saves have per-ruler lists but no index. Seed on first use.
+	if = {
+		limit = { NOT = { has_global_variable = dsf_watcher_index_ready } }
+		set_global_variable = { name = dsf_watcher_index_ready value = yes }
+		every_ruler = {
+			limit = { has_variable_list = dsf_watched_succession_characters }
+			dsf_register_watcher_effect = yes
+		}
+	}
+	if = {
+		limit = { has_global_variable_list = dsf_succession_watchers }
+		every_in_global_list = {
+			variable = dsf_succession_watchers
+			limit = {
+				is_alive = yes
+				is_ruler = yes
+				is_target_in_variable_list = { name = dsf_watched_succession_characters target = scope:dsf_changed_character }
+			}
+			trigger_event = { id = dsf_divided_succession.0001 days = 1 }
+		}
+	}
+}

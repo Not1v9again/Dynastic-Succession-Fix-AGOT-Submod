@@ -1,0 +1,2 @@
+﻿# The law now lives in 01_title_succession_laws.txt.
+# This file clears the old law group when installing over an earlier DSF build.
